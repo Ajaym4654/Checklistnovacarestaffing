@@ -101,8 +101,8 @@ app.post('/api/admin/import-legacy-checklists',auth,asyncRoute(async(req,res)=>{
    await client.query('UPDATE legacy_imports SET target_submission_id=$1 WHERE id=$2',[saved.rows[0].id,marker.rows[0].id]);
    imported++;
   }
+  await client.query('INSERT INTO audit_logs(user_id,username,role,action,details,ip_address,user_agent) VALUES($1,$2,$3,$4,$5,$6,$7)',[req.user.id,req.user.username,req.user.role,'Legacy checklist import completed',imported+' imported, '+skipped+' already imported from healthrecruit-ats',clientIp(req),String(req.headers['user-agent']||'Unknown').slice(0,1000)]);
   await client.query('COMMIT');
-  await writeAudit(req,'Legacy checklist import completed',imported+' imported, '+skipped+' already imported from healthrecruit-ats');
   res.set('Cache-Control','no-store').json({success:true,imported,skipped,total:rows.length});
  }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
 }));
