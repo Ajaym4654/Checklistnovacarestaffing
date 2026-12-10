@@ -21,7 +21,8 @@ app.get('/api/auth/me',auth,(req,res)=>res.json(req.user));
 app.post('/api/auth/logout',(req,res)=>res.json({success:true}));
 
 app.get('/api/users',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{
- const q=await pool.query('SELECT id,username,email,role,is_protected AS "isProtected",created_at AS "createdAt" FROM users ORDER BY created_at DESC');res.json(q.rows);
+ const sql=req.user.role==='superadmin' ? "SELECT id,username,email,role,is_protected AS \"isProtected\",created_at AS \"createdAt\" FROM users WHERE is_protected=TRUE OR role IN ('admin','recruiter') ORDER BY created_at DESC" : "SELECT id,username,email,role,is_protected AS \"isProtected\",created_at AS \"createdAt\" FROM users WHERE role='recruiter' ORDER BY created_at DESC";
+ const q=await pool.query(sql);res.json(q.rows);
 }));
 app.post('/api/users',auth,asyncRoute(async(req,res)=>{
  const {username,email,password,role}=req.body||{};
