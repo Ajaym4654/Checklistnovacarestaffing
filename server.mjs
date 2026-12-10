@@ -48,7 +48,7 @@ app.post('/api/users',auth,asyncRoute(async(req,res)=>{
  if(typeof password!=='string'||password.length<10)return res.status(400).json({error:'Password must be at least 10 characters.'});
  if(email&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return res.status(400).json({error:'Enter a valid email address.'});
  const hash=await bcrypt.hash(password,12);
- try{const q=await pool.query('INSERT INTO users(username,email,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,username,email,role,is_protected AS "isProtected",created_at AS "createdAt"',[username.trim(),email||null,hash,role]);res.status(201).json(q.rows[0]);}
+ try{const q=await pool.query('INSERT INTO users(username,email,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,username,email,role,is_protected AS "isProtected",created_at AS "createdAt"',[username.trim(),email||null,hash,role]);await writeAudit(req,'User account created',username.trim()+' ('+role+')');res.status(201).json(q.rows[0]);}
  catch(e){if(e.code==='23505')return res.status(409).json({error:'Username or email already exists.'});throw e;}
 }));
 app.patch('/api/users/:id/password',auth,asyncRoute(async(req,res)=>{
@@ -57,25 +57,25 @@ app.patch('/api/users/:id/password',auth,asyncRoute(async(req,res)=>{
  const q=await pool.query('SELECT id,role,is_protected FROM users WHERE id=$1',[id]);if(!q.rowCount)return res.status(404).json({error:'Account not found.'});
  const t=q.rows[0],can=(req.user.role==='superadmin'&&req.user.is_protected&&!t.is_protected&&(t.role==='admin'||t.role==='recruiter'))||(req.user.role==='admin'&&t.role==='recruiter');
  if(!can)return res.status(403).json({error:'You cannot change this account password.'});
- await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[await bcrypt.hash(password,12),id]);res.json({success:true});
+ await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[await bcrypt.hash(password,12),id]);await writeAudit(req,'User password reset','Account ID '+id);res.json({success:true});
 }));
 app.delete('/api/users/:id',auth,asyncRoute(async(req,res)=>{
  const id=Number(req.params.id);if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid account.'});
  const q=await pool.query('SELECT id,role,is_protected FROM users WHERE id=$1',[id]);if(!q.rowCount)return res.status(404).json({error:'Account not found.'});
  const t=q.rows[0],can=(req.user.role==='superadmin'&&req.user.is_protected&&id!==req.user.id&&!t.is_protected&&(t.role==='admin'||t.role==='recruiter'))||(req.user.role==='admin'&&t.role==='recruiter');
  if(!can)return res.status(403).json({error:'You cannot delete this account.'});
- await pool.query('DELETE FROM users WHERE id=$1',[id]);res.json({success:true});
+ await pool.query('DELETE FROM users WHERE id=$1',[id]);await writeAudit(req,'User account deleted','Account ID '+id);res.json({success:true});
 }));
 
 app.get('/api/skill-checklist-configs',asyncRoute(async(req,res)=>{const q=await pool.query('SELECT job_id AS "jobId",job_title AS "jobTitle",category,skills FROM skill_checklist_configs');res.set('Cache-Control','no-store').json(q.rows)}));
 app.put('/api/skill-checklist-configs/:jobId',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{const id=String(req.params.jobId||'');const {jobTitle,category,skills}=req.body||{};if(!/^[a-z0-9-]{1,100}$/.test(id)||typeof jobTitle!=='string'||!jobTitle.trim()||!['nursing','allied','clinical'].includes(category)||!Array.isArray(skills)||skills.some(x=>typeof x!=='string'))return res.status(400).json({error:'Invalid checklist configuration'});const q=await pool.query(`INSERT INTO skill_checklist_configs(job_id,job_title,category,skills,updated_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(job_id) DO UPDATE SET job_title=EXCLUDED.job_title,category=EXCLUDED.category,skills=EXCLUDED.skills,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING job_id AS "jobId",job_title AS "jobTitle",category,skills`,[id,jobTitle.trim(),category,JSON.stringify(skills),req.user.username]);res.json(q.rows[0])}));
 async function saveSubmission(data,submittedBy){if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Valid submissionData is required');const name=String(data.candidate?.fullName||'').trim().slice(0,200);const title=String(data.job?.title||'').trim().slice(0,200);if(!name||!title)throw new Error('Candidate name and job title are required');const q=await pool.query('INSERT INTO skill_checklists(candidate_name,job_title,submission_data,submitted_by) VALUES($1,$2,$3,$4) RETURNING id,candidate_name AS "candidateName",job_title AS "jobTitle",submitted_at AS "submittedAt"',[name,title,JSON.stringify(data),submittedBy]);return q.rows[0]}
 app.post('/api/public/skill-checklists',asyncRoute(async(req,res)=>{try{res.status(201).json(await saveSubmission(req.body?.submissionData,'Public checklist'))}catch(e){res.status(400).json({error:e.message})}}));
-app.post('/api/skill-checklists',auth,allow('superadmin','admin','recruiter'),asyncRoute(async(req,res)=>{try{res.status(201).json(await saveSubmission(req.body?.submissionData,req.user.username))}catch(e){res.status(400).json({error:e.message})}}));
+app.post('/api/skill-checklists',auth,allow('superadmin','admin','recruiter'),asyncRoute(async(req,res)=>{try{const saved=await saveSubmission(req.body?.submissionData,req.user.username);await writeAudit(req,'Checklist submitted','Submission ID '+saved.id);res.status(201).json(saved)}catch(e){res.status(400).json({error:e.message})}}));
 app.get('/api/skill-checklists',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{const q=await pool.query('SELECT id,candidate_name AS "candidateName",job_title AS "jobTitle",submitted_by AS "submittedBy",submitted_at AS "submittedAt" FROM skill_checklists ORDER BY submitted_at DESC');res.set('Cache-Control','no-store').json(q.rows)}));
 app.get('/api/skill-checklists/permissions',auth,allow('superadmin','admin'),(req,res)=>res.json({canDelete:req.user.role==='superadmin'&&req.user.is_protected}));
 app.get('/api/skill-checklists/:id',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{const q=await pool.query('SELECT id,candidate_name AS "candidateName",job_title AS "jobTitle",submission_data AS "submissionData",submitted_by AS "submittedBy",submitted_at AS "submittedAt" FROM skill_checklists WHERE id=$1',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Submission not found'});res.set('Cache-Control','no-store').json(q.rows[0])}));
-app.delete('/api/skill-checklists/:id',auth,asyncRoute(async(req,res)=>{if(req.user.role!=='superadmin'||!req.user.is_protected)return res.status(403).json({error:'Protected Super Admin access required'});const q=await pool.query('DELETE FROM skill_checklists WHERE id=$1 RETURNING id',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Submission not found'});res.json({success:true,id:q.rows[0].id})}));
+app.delete('/api/skill-checklists/:id',auth,asyncRoute(async(req,res)=>{if(req.user.role!=='superadmin'||!req.user.is_protected)return res.status(403).json({error:'Protected Super Admin access required'});const q=await pool.query('DELETE FROM skill_checklists WHERE id=$1 RETURNING id',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Submission not found'});await writeAudit(req,'Checklist submission deleted','Submission ID '+q.rows[0].id);res.json({success:true,id:q.rows[0].id})}));
 app.get('/api/health',asyncRoute(async(req,res)=>{await pool.query('SELECT 1');res.json({ok:true,database:'neon-postgresql'})}));
 app.use('/api',(err,req,res,next)=>{console.error(err);res.status(500).json({error:'Server error'});});
 export { app, initDatabase };
