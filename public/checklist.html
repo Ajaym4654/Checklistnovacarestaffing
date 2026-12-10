@@ -1612,7 +1612,7 @@
             try {
                 if (publicMode) {
                     const response = await fetch(
-                        `/api/public/skill-checklists/${encodeURIComponent(candidateToken)}`,
+                        `/api/public/skill-checklists`,
                         {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
