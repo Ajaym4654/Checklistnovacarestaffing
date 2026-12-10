@@ -2235,7 +2235,8 @@
             downloadAnchor.setAttribute("download", `NovaCare_Submissions_${Date.now()}.json`);
             document.body.appendChild(downloadAnchor);
             downloadAnchor.click();
-            downloadAnchor.remove();\n            logClientActivity('Submissions data exported','JSON export of '+currentSubmissions.length+' submission(s)');
+            downloadAnchor.remove();
+            logClientActivity('Submissions data exported','JSON export of '+currentSubmissions.length+' submission(s)');
         }
 
 
