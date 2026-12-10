@@ -9,7 +9,7 @@ const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const app=express(); const {Pool}=pg;
 if(!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required (Neon PostgreSQL).');
 if(!process.env.SESSION_SECRET) throw new Error('SESSION_SECRET is required.');
-const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('localhost')?false:{rejectUnauthorized:false}});
+const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('localhost')?false:{rejectUnauthorized:false},max:1,connectionTimeoutMillis:10000,idleTimeoutMillis:10000});
 app.use(express.json({limit:'8mb'}));
 app.use(express.static(path.join(__dirname,'public')));
 const secret=process.env.SESSION_SECRET;
