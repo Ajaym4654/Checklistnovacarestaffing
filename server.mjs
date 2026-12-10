@@ -52,7 +52,7 @@ app.post('/api/users',auth,asyncRoute(async(req,res)=>{
  const allowed=req.user.role==='superadmin'&&req.user.is_protected?['admin','recruiter']:req.user.role==='admin'?['recruiter']:[];
  if(!allowed.includes(role))return res.status(403).json({error:'You do not have permission to create this role.'});
  if(typeof name!=='string'||name.trim().length<2||name.trim().length>100)return res.status(400).json({error:'Enter a valid full name.'});
- if(typeof email!=='string'||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()))return res.status(400).json({error:'A valid email address is required.'});
+ if(typeof email!=='string'||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return res.status(400).json({error:'A valid email address is required.'});
  if(typeof password!=='string'||password.length<10)return res.status(400).json({error:'Password must be at least 10 characters.'});
  const usernameBase=(email.split('@')[0]||name).toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30)||'user';
  const username=usernameBase+'_'+Date.now().toString(36).slice(-5);
