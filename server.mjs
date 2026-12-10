@@ -13,7 +13,9 @@ const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(nex
 let dbReady;
 async function initDatabase(){
  if(!dbReady) dbReady=(async()=>{
-  await pool.query(`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, username TEXT NOT NULL UNIQUE, email TEXT UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('superadmin','admin','recruiter')), is_protected BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+  await pool.query(`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, username TEXT NOT NULL UNIQUE, email TEXT UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('superadmin','admin','recruiter')), is_protected BOOLEAN NOT NULL DEFAULT FALSE, full_name TEXT, designation TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name TEXT;
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS designation TEXT;
   CREATE TABLE IF NOT EXISTS skill_checklist_configs (job_id TEXT PRIMARY KEY, job_title TEXT NOT NULL, category TEXT NOT NULL, skills JSONB NOT NULL DEFAULT '[]'::jsonb, updated_by TEXT, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
   CREATE TABLE IF NOT EXISTS skill_checklists (id BIGSERIAL PRIMARY KEY, candidate_name TEXT NOT NULL, job_title TEXT NOT NULL, submission_data JSONB NOT NULL, submitted_by TEXT, submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
   CREATE TABLE IF NOT EXISTS audit_logs (id BIGSERIAL PRIMARY KEY, user_id INTEGER, username TEXT, role TEXT, action TEXT NOT NULL, details TEXT, ip_address TEXT, user_agent TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
@@ -25,39 +27,44 @@ async function initDatabase(){
  return dbReady;
 }
 app.use('/api',asyncRoute(async(req,res,next)=>{await initDatabase();next()}));
-const auth=asyncRoute(async(req,res,next)=>{const h=req.headers.authorization||'';if(!h.startsWith('Bearer '))return res.status(401).json({error:'Sign in required'});try{const p=jwt.verify(h.slice(7),secret);const q=await pool.query('SELECT id,username,email,role,is_protected FROM users WHERE id=$1',[p.id]);if(!q.rowCount)return res.status(401).json({error:'Account unavailable'});req.user=q.rows[0];if(!req.originalUrl.startsWith('/api/audit')&&!req.originalUrl.startsWith('/api/auth/me'))await writeAudit(req,req.method+' '+req.originalUrl,'Authenticated API activity');next()}catch{return res.status(401).json({error:'Session expired. Please sign in again.'})}});
+const auth=asyncRoute(async(req,res,next)=>{const h=req.headers.authorization||'';if(!h.startsWith('Bearer '))return res.status(401).json({error:'Sign in required'});try{const p=jwt.verify(h.slice(7),secret);const q=await pool.query('SELECT id,username,email,role,is_protected,full_name,designation FROM users WHERE id=$1',[p.id]);if(!q.rowCount)return res.status(401).json({error:'Account unavailable'});req.user=q.rows[0];if(!req.originalUrl.startsWith('/api/audit')&&!req.originalUrl.startsWith('/api/auth/me'))await writeAudit(req,req.method+' '+req.originalUrl,'Authenticated API activity');next()}catch{return res.status(401).json({error:'Session expired. Please sign in again.'})}});
 const clientIp=req=>String(req.headers['x-nf-client-connection-ip']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'Unknown').split(',')[0].trim();
 async function writeAudit(req,action,details=''){
  try{await pool.query('INSERT INTO audit_logs(user_id,username,role,action,details,ip_address,user_agent) VALUES($1,$2,$3,$4,$5,$6,$7)',[req.user?.id||null,req.user?.username||null,req.user?.role||null,String(action).slice(0,120),String(details||'').slice(0,1000),clientIp(req),String(req.headers['user-agent']||'Unknown').slice(0,1000)]);}catch(e){console.error('Audit log write failed:',e.message);}
 }
 const allow=(...roles)=>(req,res,next)=>roles.includes(req.user?.role)?next():res.status(403).json({error:'You do not have permission for this action'});
-app.post('/api/auth/login',asyncRoute(async(req,res)=>{const identifier=String(req.body.username||req.body.identifier||'').trim();const password=String(req.body.password||'');const q=await pool.query('SELECT * FROM users WHERE lower(username)=lower($1) OR lower(email)=lower($1) LIMIT 1',[identifier]);const u=q.rows[0];if(!u||!(await bcrypt.compare(password,u.password_hash))){await writeAudit({headers:req.headers,socket:req.socket,user:null},'Login failed','Attempted identifier: '+identifier);return res.status(401).json({error:'Invalid username/email or password'});}const token=jwt.sign({id:u.id},secret,{expiresIn:'12h'});req.user=u;await writeAudit(req,'Login successful','Signed in successfully');res.json({token,user:{id:u.id,username:u.username,email:u.email,role:u.role,isProtected:u.is_protected}})}));
+app.post('/api/auth/login',asyncRoute(async(req,res)=>{const identifier=String(req.body.username||req.body.identifier||'').trim();const password=String(req.body.password||'');const q=await pool.query('SELECT * FROM users WHERE lower(username)=lower($1) OR lower(email)=lower($1) LIMIT 1',[identifier]);const u=q.rows[0];if(!u||!(await bcrypt.compare(password,u.password_hash))){await writeAudit({headers:req.headers,socket:req.socket,user:null},'Login failed','Attempted identifier: '+identifier);return res.status(401).json({error:'Invalid username/email or password'});}const token=jwt.sign({id:u.id},secret,{expiresIn:'12h'});req.user=u;await writeAudit(req,'Login successful','Signed in successfully');res.json({token,user:{id:u.id,username:u.username,email:u.email,role:u.role,isProtected:u.is_protected,fullName:u.full_name,designation:u.designation}})}));
 app.get('/api/auth/me',auth,(req,res)=>res.json(req.user));
+app.patch('/api/auth/password',auth,asyncRoute(async(req,res)=>{const currentPassword=String(req.body?.currentPassword||''),newPassword=String(req.body?.newPassword||'');if(newPassword.length<10)return res.status(400).json({error:'New password must be at least 10 characters.'});const q=await pool.query('SELECT password_hash FROM users WHERE id=$1',[req.user.id]);if(!q.rowCount||!(await bcrypt.compare(currentPassword,q.rows[0].password_hash)))return res.status(400).json({error:'Current password is incorrect.'});await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[await bcrypt.hash(newPassword,12),req.user.id]);await writeAudit(req,'Own password changed','User changed their own password');res.json({success:true});}));
 app.post('/api/audit',auth,asyncRoute(async(req,res)=>{const action=String(req.body?.action||'').trim();if(!action)return res.status(400).json({error:'Activity name is required'});await writeAudit(req,action,String(req.body?.details||''));res.json({success:true});}));
 app.get('/api/audit/logins',auth,asyncRoute(async(req,res)=>{if(req.user.role!=='superadmin'||!req.user.is_protected)return res.status(403).json({error:'Protected Super Admin access required'});const page=Math.max(1,Number.parseInt(req.query.page||'1',10)||1);const limit=50;const offset=(page-1)*limit;const [rows,count]=await Promise.all([pool.query("SELECT id,username,role,action,details,ip_address AS \"ipAddress\",user_agent AS \"userAgent\",created_at AS \"createdAt\" FROM audit_logs WHERE action IN ('Login successful','Login failed') ORDER BY created_at DESC LIMIT $1 OFFSET $2",[limit,offset]),pool.query("SELECT COUNT(*)::int AS total FROM audit_logs WHERE action IN ('Login successful','Login failed')")]);res.set('Cache-Control','no-store').json({rows:rows.rows,total:count.rows[0].total,page,limit,totalPages:Math.max(1,Math.ceil(count.rows[0].total/limit))});}));
 app.get('/api/audit',auth,asyncRoute(async(req,res)=>{if(req.user.role!=='superadmin'||!req.user.is_protected)return res.status(403).json({error:'Protected Super Admin access required'});const page=Math.max(1,Number.parseInt(req.query.page||'1',10)||1);const limit=50;const offset=(page-1)*limit;const [rows,count]=await Promise.all([pool.query('SELECT id,username,role,action,details,ip_address AS "ipAddress",user_agent AS "userAgent",created_at AS "createdAt" FROM audit_logs ORDER BY created_at DESC LIMIT $1 OFFSET $2',[limit,offset]),pool.query('SELECT COUNT(*)::int AS total FROM audit_logs')]);res.set('Cache-Control','no-store').json({rows:rows.rows,total:count.rows[0].total,page,limit,totalPages:Math.max(1,Math.ceil(count.rows[0].total/limit))});}));
 app.post('/api/auth/logout',(req,res)=>res.json({success:true}));
 
 app.get('/api/users',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{
- const sql=req.user.role==='superadmin' ? "SELECT id,username,email,role,is_protected AS \"isProtected\",created_at AS \"createdAt\" FROM users WHERE is_protected=TRUE OR role IN ('admin','recruiter') ORDER BY created_at DESC" : "SELECT id,username,email,role,is_protected AS \"isProtected\",created_at AS \"createdAt\" FROM users WHERE role='recruiter' ORDER BY created_at DESC";
- const q=await pool.query(sql);res.json(q.rows);
+ const sql=req.user.role==='superadmin'&&req.user.is_protected
+  ? "SELECT id,username,email,role,is_protected AS \"isProtected\",full_name AS \"fullName\",designation,created_at AS \"createdAt\" FROM users ORDER BY created_at DESC"
+  : "SELECT id,username,email,role,is_protected AS \"isProtected\",full_name AS \"fullName\",designation,created_at AS \"createdAt\" FROM users WHERE role='recruiter' ORDER BY created_at DESC";
+ const q=await pool.query(sql);res.set('Cache-Control','no-store').json(q.rows);
 }));
 app.post('/api/users',auth,asyncRoute(async(req,res)=>{
- const {username,email,password,role}=req.body||{};
+ const {name,email,password,designation,role}=req.body||{};
  const allowed=req.user.role==='superadmin'&&req.user.is_protected?['admin','recruiter']:req.user.role==='admin'?['recruiter']:[];
  if(!allowed.includes(role))return res.status(403).json({error:'You do not have permission to create this role.'});
- if(typeof username!=='string'||!/^[a-zA-Z0-9._-]{3,40}$/.test(username.trim()))return res.status(400).json({error:'Username must be 3–40 characters.'});
+ if(typeof name!=='string'||name.trim().length<2||name.trim().length>100)return res.status(400).json({error:'Enter a valid full name.'});
+ if(typeof email!=='string'||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()))return res.status(400).json({error:'A valid email address is required.'});
  if(typeof password!=='string'||password.length<10)return res.status(400).json({error:'Password must be at least 10 characters.'});
- if(email&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return res.status(400).json({error:'Enter a valid email address.'});
+ const usernameBase=(email.split('@')[0]||name).toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30)||'user';
+ const username=usernameBase+'_'+Date.now().toString(36).slice(-5);
  const hash=await bcrypt.hash(password,12);
- try{const q=await pool.query('INSERT INTO users(username,email,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,username,email,role,is_protected AS "isProtected",created_at AS "createdAt"',[username.trim(),email||null,hash,role]);await writeAudit(req,'User account created',username.trim()+' ('+role+')');res.status(201).json(q.rows[0]);}
- catch(e){if(e.code==='23505')return res.status(409).json({error:'Username or email already exists.'});throw e;}
+ try{const q=await pool.query('INSERT INTO users(username,email,password_hash,role,full_name,designation) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,username,email,role,is_protected AS "isProtected",full_name AS "fullName",designation,created_at AS "createdAt"',[username,email.trim(),hash,role,name.trim(),String(designation||'').trim()||null]);await writeAudit(req,'User account created',name.trim()+' ('+role+')');res.status(201).json(q.rows[0]);}
+ catch(e){if(e.code==='23505')return res.status(409).json({error:'This email address is already registered.'});throw e;}
 }));
 app.patch('/api/users/:id/password',auth,asyncRoute(async(req,res)=>{
  const id=Number(req.params.id),password=req.body?.password;
  if(!Number.isInteger(id)||id<=0||typeof password!=='string'||password.length<10)return res.status(400).json({error:'Valid account and password (minimum 10 characters) are required.'});
  const q=await pool.query('SELECT id,role,is_protected FROM users WHERE id=$1',[id]);if(!q.rowCount)return res.status(404).json({error:'Account not found.'});
- const t=q.rows[0],can=(req.user.role==='superadmin'&&req.user.is_protected&&!t.is_protected&&(t.role==='admin'||t.role==='recruiter'))||(req.user.role==='admin'&&t.role==='recruiter');
+ const t=q.rows[0],can=(req.user.role==='superadmin'&&req.user.is_protected&&!t.is_protected&&id!==req.user.id)||(req.user.role==='admin'&&t.role==='recruiter');
  if(!can)return res.status(403).json({error:'You cannot change this account password.'});
  await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[await bcrypt.hash(password,12),id]);await writeAudit(req,'User password reset','Account ID '+id);res.json({success:true});
 }));
