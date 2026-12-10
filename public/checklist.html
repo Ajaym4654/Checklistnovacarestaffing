@@ -389,6 +389,10 @@
 
         <!-- 3. ADMIN PANEL PORTAL -->
         <div id="portal-admin" class="hidden">
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden mb-8">
+                <div class="bg-slate-900 p-6 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center space-x-2">
                             <span class="bg-nova-600 text-xs px-2 py-0.5 rounded uppercase tracking-wider font-semibold">Admin Panel</span>
                             <h2 class="text-2xl font-bold">Submitted Healthcare Checklists</h2>
                         </div>
@@ -450,10 +454,6 @@
                     </div>
                 </div>
             </div>
-            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden mb-8">
-                <div class="bg-slate-900 p-6 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                        <div class="flex items-center space-x-2">
             <div id="audit-management" class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8 hidden">
                 <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">Security & Audit Logs</h2><p class="text-sm text-slate-500 mt-1">IP address, device/browser, user, date/time and activity. 50 records per page.</p></div><button type="button" onclick="loadAuditLogs(auditPage)" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
                 <div class="overflow-x-auto"><table class="w-full text-left text-xs text-slate-600 min-w-[900px]"><thead class="bg-slate-100 text-slate-700 uppercase"><tr><th class="p-3">User</th><th class="p-3">Activity</th><th class="p-3">IP Address</th><th class="p-3">Device / Browser</th><th class="p-3">Date & Time</th></tr></thead><tbody id="audit-logs-tbody"><tr><td colspan="5" class="p-4 text-center">Loading audit history…</td></tr></tbody></table></div>
