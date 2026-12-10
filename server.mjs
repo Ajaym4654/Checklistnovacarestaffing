@@ -19,6 +19,37 @@ const allow=(...roles)=>(req,res,next)=>roles.includes(req.user?.role)?next():re
 app.post('/api/auth/login',asyncRoute(async(req,res)=>{const username=String(req.body.username||'').trim();const password=String(req.body.password||'');const q=await pool.query('SELECT * FROM users WHERE lower(username)=lower($1)',[username]);const u=q.rows[0];if(!u||!(await bcrypt.compare(password,u.password_hash)))return res.status(401).json({error:'Invalid username or password'});const token=jwt.sign({id:u.id},secret,{expiresIn:'12h'});res.json({token,user:{id:u.id,username:u.username,email:u.email,role:u.role,isProtected:u.is_protected}})}));
 app.get('/api/auth/me',auth,(req,res)=>res.json(req.user));
 app.post('/api/auth/logout',(req,res)=>res.json({success:true}));
+
+app.get('/api/users',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{
+ const q=await pool.query('SELECT id,username,email,role,is_protected AS "isProtected",created_at AS "createdAt" FROM users ORDER BY created_at DESC');res.json(q.rows);
+}));
+app.post('/api/users',auth,asyncRoute(async(req,res)=>{
+ const {username,email,password,role}=req.body||{};
+ const allowed=req.user.role==='superadmin'&&req.user.is_protected?['admin','recruiter']:req.user.role==='admin'?['recruiter']:[];
+ if(!allowed.includes(role))return res.status(403).json({error:'You do not have permission to create this role.'});
+ if(typeof username!=='string'||!/^[a-zA-Z0-9._-]{3,40}$/.test(username.trim()))return res.status(400).json({error:'Username must be 3–40 characters.'});
+ if(typeof password!=='string'||password.length<10)return res.status(400).json({error:'Password must be at least 10 characters.'});
+ if(email&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return res.status(400).json({error:'Enter a valid email address.'});
+ const hash=await bcrypt.hash(password,12);
+ try{const q=await pool.query('INSERT INTO users(username,email,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,username,email,role,is_protected AS "isProtected",created_at AS "createdAt"',[username.trim(),email||null,hash,role]);res.status(201).json(q.rows[0]);}
+ catch(e){if(e.code==='23505')return res.status(409).json({error:'Username or email already exists.'});throw e;}
+}));
+app.patch('/api/users/:id/password',auth,asyncRoute(async(req,res)=>{
+ const id=Number(req.params.id),password=req.body?.password;
+ if(!Number.isInteger(id)||id<=0||typeof password!=='string'||password.length<10)return res.status(400).json({error:'Valid account and password (minimum 10 characters) are required.'});
+ const q=await pool.query('SELECT id,role,is_protected FROM users WHERE id=$1',[id]);if(!q.rowCount)return res.status(404).json({error:'Account not found.'});
+ const t=q.rows[0],can=(req.user.role==='superadmin'&&req.user.is_protected&&!t.is_protected&&(t.role==='admin'||t.role==='recruiter'))||(req.user.role==='admin'&&t.role==='recruiter');
+ if(!can)return res.status(403).json({error:'You cannot change this account password.'});
+ await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[await bcrypt.hash(password,12),id]);res.json({success:true});
+}));
+app.delete('/api/users/:id',auth,asyncRoute(async(req,res)=>{
+ const id=Number(req.params.id);if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid account.'});
+ const q=await pool.query('SELECT id,role,is_protected FROM users WHERE id=$1',[id]);if(!q.rowCount)return res.status(404).json({error:'Account not found.'});
+ const t=q.rows[0],can=(req.user.role==='superadmin'&&req.user.is_protected&&id!==req.user.id&&!t.is_protected&&(t.role==='admin'||t.role==='recruiter'))||(req.user.role==='admin'&&t.role==='recruiter');
+ if(!can)return res.status(403).json({error:'You cannot delete this account.'});
+ await pool.query('DELETE FROM users WHERE id=$1',[id]);res.json({success:true});
+}));
+
 app.get('/api/skill-checklist-configs',asyncRoute(async(req,res)=>{const q=await pool.query('SELECT job_id AS "jobId",job_title AS "jobTitle",category,skills FROM skill_checklist_configs');res.set('Cache-Control','no-store').json(q.rows)}));
 app.put('/api/skill-checklist-configs/:jobId',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{const id=String(req.params.jobId||'');const {jobTitle,category,skills}=req.body||{};if(!/^[a-z0-9-]{1,100}$/.test(id)||typeof jobTitle!=='string'||!jobTitle.trim()||!['nursing','allied','clinical'].includes(category)||!Array.isArray(skills)||skills.some(x=>typeof x!=='string'))return res.status(400).json({error:'Invalid checklist configuration'});const q=await pool.query(`INSERT INTO skill_checklist_configs(job_id,job_title,category,skills,updated_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(job_id) DO UPDATE SET job_title=EXCLUDED.job_title,category=EXCLUDED.category,skills=EXCLUDED.skills,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING job_id AS "jobId",job_title AS "jobTitle",category,skills`,[id,jobTitle.trim(),category,JSON.stringify(skills),req.user.username]);res.json(q.rows[0])}));
 async function saveSubmission(data,submittedBy){if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Valid submissionData is required');const name=String(data.candidate?.fullName||'').trim().slice(0,200);const title=String(data.job?.title||'').trim().slice(0,200);if(!name||!title)throw new Error('Candidate name and job title are required');const q=await pool.query('INSERT INTO skill_checklists(candidate_name,job_title,submission_data,submitted_by) VALUES($1,$2,$3,$4) RETURNING id,candidate_name AS "candidateName",job_title AS "jobTitle",submitted_at AS "submittedAt"',[name,title,JSON.stringify(data),submittedBy]);return q.rows[0]}
