@@ -15,13 +15,13 @@ Standalone Skill Checklist portal extracted from the Skill Checklist module in `
 
 ## Deploy on Netlify
 1. Rotate the Neon database password if its connection string has been shared outside Neon. Never commit or paste the new secret into chat.
-2. In Netlify choose **Add new site → Import an existing project**, connect `Ajaym4654/Checklistnovacarestaffing`, and deploy the `main` branch. Netlify reads `netlify.toml`.
+2. In Netlify choose **Add new site → Import an existing project**, connect this repository, and deploy the `main` branch. Netlify reads `netlify.toml`.
 3. In **Site configuration → Environment variables**, add:
    - `DATABASE_URL`: the new Neon pooled PostgreSQL connection string with SSL enabled.
    - `SESSION_SECRET`: a long random secret (at least 32 random characters).
-   - `SUPERADMIN_USERNAME`: `ajaym4654`
+   - `SUPERADMIN_USERNAME`: your chosen protected Super Admin username.
    - `SUPERADMIN_PASSWORD`: a strong password (at least 10 characters).
-   - `SUPERADMIN_EMAIL`: `ajaym4654@gmail.com`
+   - `SUPERADMIN_EMAIL`: the email address for the protected Super Admin account.
 4. Make the variables available to Functions, save, and trigger a fresh deploy.
 5. Test `https://YOUR-SITE.netlify.app/api/health`. Expected response includes `ok: true` and `database: neon-postgresql`.
 6. Sign in at the site root. Public checklist filling remains available without staff login.
