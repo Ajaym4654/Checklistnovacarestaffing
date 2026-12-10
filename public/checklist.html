@@ -389,6 +389,18 @@
 
         <!-- 3. ADMIN PANEL PORTAL -->
         <div id="portal-admin" class="hidden">
+
+            <div id="account-management" class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8 hidden">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">User Account Management</h2><p class="text-sm text-slate-500 mt-1">Create and manage portal access according to your role.</p></div><button type="button" onclick="loadManagedUsers()" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
+                <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <div><label class="block text-xs font-semibold mb-1" for="new-username">Username</label><input id="new-username" required minlength="3" maxlength="40" class="w-full border rounded-lg p-2.5 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1" for="new-email">Email (optional)</label><input id="new-email" type="email" class="w-full border rounded-lg p-2.5 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1" for="new-password">Temporary password</label><input id="new-password" type="password" required minlength="10" class="w-full border rounded-lg p-2.5 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1" for="new-role">Role</label><select id="new-role" class="w-full border rounded-lg p-2.5 text-sm"></select></div>
+                    <button class="px-4 py-2.5 rounded-lg bg-nova-700 text-white text-sm font-semibold" type="submit">Create Account</button>
+                </form>
+                <div id="managed-users" class="mt-5 overflow-x-auto text-sm"></div>
+            </div>
             <div class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8">
                 <h2 class="text-xl font-bold text-slate-800">Manage Role Skills</h2>
                 <p class="text-sm text-slate-500 mt-1 mb-4">Select a role, edit its skills (one skill per line), then save.</p>
@@ -1094,8 +1106,16 @@
             renderAdminTable();
             if (publicMode) {
                 document.getElementById('tab-admin-btn')?.classList.add('hidden');
-            } else if (!localStorage.getItem('ats_token')) {
-                window.location.replace('/');
+            } else {
+                const token=localStorage.getItem('ats_token');
+                if(!token){window.location.replace('/');return;}
+                try {
+                    const me=await fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+                    if(!me.ok)throw new Error('Session expired');
+                    window.novaCurrentUser=await me.json();
+                    const header=document.querySelector('header');
+                    if(header){const logout=document.createElement('button');logout.type='button';logout.className='px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-white';logout.textContent='Sign out';logout.onclick=()=>{localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');location.href='/'};header.appendChild(logout);}
+                } catch {localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');window.location.replace('/');return;}
             }
         };
 
@@ -1630,6 +1650,7 @@
                     success.className = 'm-4 p-4 rounded-lg border border-green-200 bg-green-50 text-green-900 font-semibold';
                     success.textContent = 'Your checklist has been submitted successfully. You may close this page.';
                     document.getElementById('view-checklist-form').prepend(success);
+                    openReviewPdfModal(submissionData);
                     return;
                 }
 
@@ -2061,6 +2082,21 @@
             `).join('');
         }
 
+
+        function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+        async function loadManagedUsers(){
+            const host=document.getElementById('managed-users');
+            try{const r=await fetch('/api/users',{headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not load accounts.');
+            host.innerHTML='<table class="w-full text-left"><thead><tr class="border-b"><th class="p-2">Username</th><th class="p-2">Email</th><th class="p-2">Role</th><th class="p-2">Actions</th></tr></thead><tbody>'+d.map(u=>'<tr class="border-b"><td class="p-2">'+escapeHtml(u.username)+'</td><td class="p-2">'+escapeHtml(u.email||'—')+'</td><td class="p-2">'+escapeHtml(u.role)+(u.isProtected?' · Protected':'')+'</td><td class="p-2">'+(!u.isProtected&&u.id!==window.novaCurrentUser?.id?'<button class="text-red-700 font-semibold" onclick="removeManagedUser('+u.id+')">Delete</button> <button class="ml-2 text-nova-700 font-semibold" onclick="resetManagedPassword('+u.id+')">Reset password</button>':'—')+'</td></tr>').join('')+'</tbody></table>';
+            }catch(e){host.textContent=e.message;}
+        }
+        async function removeManagedUser(id){if(!confirm('Delete this user account?'))return;const r=await fetch('/api/users/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')}});const d=await r.json();if(!r.ok){showToast(d.error||'Delete failed','error');return;}showToast('Account deleted','success');loadManagedUsers();}
+        async function resetManagedPassword(id){const password=prompt('Enter a new password (at least 10 characters):');if(password===null)return;if(password.length<10){showToast('Password must be at least 10 characters.','error');return;}const r=await fetch('/api/users/'+id+'/password',{method:'PATCH',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify({password})});const d=await r.json();if(!r.ok){showToast(d.error||'Password reset failed','error');return;}showToast('Password updated','success');}
+        document.getElementById('create-user-form')?.addEventListener('submit',async e=>{
+            e.preventDefault();const payload={username:document.getElementById('new-username').value.trim(),email:document.getElementById('new-email').value.trim()||null,password:document.getElementById('new-password').value,role:document.getElementById('new-role').value};
+            try{const r=await fetch('/api/users',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not create account.');e.target.reset();showToast('Account created successfully','success');loadManagedUsers();}catch(err){showToast(err.message,'error');}
+        });
+
         function openAdminModal() {
             document.getElementById('adminModal').classList.remove('hidden');
             document.getElementById('adminPinInput').value = '';
@@ -2131,6 +2167,14 @@
                 document.getElementById('view-checklist-form').classList.add('hidden');
                 document.getElementById('portal-admin').classList.remove('hidden');
                 populateSkillConfigRoles();
+                const accountBox=document.getElementById('account-management');
+                const roleSelect=document.getElementById('new-role');
+                if(accountBox&&roleSelect){
+                    const roles=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected?['admin','recruiter']:window.novaCurrentUser?.role==='admin'?['recruiter']:[];
+                    accountBox.classList.toggle('hidden',roles.length===0);
+                    roleSelect.innerHTML=roles.map(role=>'<option value="'+role+'">'+role[0].toUpperCase()+role.slice(1)+'</option>').join('');
+                    if(roles.length)loadManagedUsers();
+                }
                 document.getElementById('tab-admin-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-nova-700 text-white hover:bg-nova-600 transition";
                 document.getElementById('tab-jobs-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
                 showToast(`Loaded ${details.length} saved checklist(s).`, "success");
