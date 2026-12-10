@@ -1113,6 +1113,7 @@
                     const me=await fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
                     if(!me.ok)throw new Error('Session expired');
                     window.novaCurrentUser=await me.json();
+                    if(window.novaCurrentUser.role==='recruiter')document.getElementById('tab-admin-btn')?.classList.add('hidden');
                     const header=document.querySelector('header');
                     if(header){const logout=document.createElement('button');logout.type='button';logout.className='px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-white';logout.textContent='Sign out';logout.onclick=()=>{localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');location.href='/'};header.appendChild(logout);}
                 } catch {localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');window.location.replace('/');return;}
