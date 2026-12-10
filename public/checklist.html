@@ -2091,6 +2091,7 @@
 
         function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         let auditPage=1;
+        window.addEventListener('beforeprint',()=>logClientActivity('Page printed','Browser print action'));
         async function logClientActivity(action,details=''){
             const token=localStorage.getItem('ats_token');if(!token)return;
             try{await fetch('/api/audit',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,details})});}catch(e){console.warn('Could not record activity',e);}
