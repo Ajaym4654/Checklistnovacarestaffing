@@ -80,6 +80,20 @@
         .star-rating i {
             transition: color 0.15s ease-in-out;
         }
+
+        /* Admin workspace */
+        #portal-admin { display:grid; grid-template-columns:250px minmax(0,1fr); gap:1.25rem; align-items:start; }
+        #admin-sidebar { position:sticky; top:5.5rem; background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1rem; box-shadow:0 4px 14px rgba(15,23,42,.05); }
+        #admin-sidebar .admin-nav-btn { width:100%; display:flex; align-items:center; gap:.75rem; padding:.75rem .8rem; border-radius:.65rem; text-align:left; color:#475569; font-size:.875rem; font-weight:600; transition:background .15s,color .15s; }
+        #admin-sidebar .admin-nav-btn:hover { background:#f1f5f9; color:#075985; }
+        #admin-sidebar .admin-nav-btn.active { background:#e0f2fe; color:#075985; }
+        #admin-main-content { min-width:0; }
+        .admin-view { display:none; }
+        .admin-view.active { display:block; }
+        .admin-view.hidden { display:none !important; }
+        .admin-stat-card { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1.1rem; box-shadow:0 4px 14px rgba(15,23,42,.04); }
+        @media(max-width:900px){#portal-admin{grid-template-columns:1fr}#admin-sidebar{position:static;padding:.65rem;overflow-x:auto}#admin-sidebar nav{display:flex;min-width:max-content;gap:.35rem}#admin-sidebar .admin-nav-btn{width:auto;white-space:nowrap;padding:.65rem .75rem}}
+        @media(max-width:640px){#admin-main-content .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-main-content .admin-stat-card{padding:.85rem}}
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
@@ -389,6 +403,34 @@
 
         <!-- 3. ADMIN PANEL PORTAL -->
         <div id="portal-admin" class="hidden">
+            <aside id="admin-sidebar" class="no-print">
+                <div class="px-2 pb-3 mb-2 border-b border-slate-100"><div class="font-bold text-slate-800">Nova Cares</div><div class="text-xs text-slate-500 mt-1">Administration</div></div>
+                <nav aria-label="Admin navigation">
+                    <button type="button" class="admin-nav-btn active" data-admin-view="dashboard" onclick="showAdminSection('dashboard')"><i class="fa-solid fa-chart-pie w-4"></i> Dashboard</button>
+                    <button type="button" class="admin-nav-btn" data-admin-view="submissions" onclick="showAdminSection('submissions')"><i class="fa-solid fa-clipboard-check w-4"></i> Submitted Checklists</button>
+                    <button type="button" id="admin-nav-users" class="admin-nav-btn" data-admin-view="users" onclick="showAdminSection('users')"><i class="fa-solid fa-users w-4"></i> User Management</button>
+                    <button type="button" class="admin-nav-btn" data-admin-view="skills" onclick="showAdminSection('skills')"><i class="fa-solid fa-list-check w-4"></i> Manage Role Skills</button>
+                    <button type="button" id="admin-nav-logins" class="admin-nav-btn hidden" data-admin-view="logins" onclick="showAdminSection('logins')"><i class="fa-solid fa-right-to-bracket w-4"></i> Login Activity</button>
+                    <button type="button" id="admin-nav-audit" class="admin-nav-btn hidden" data-admin-view="audit" onclick="showAdminSection('audit')"><i class="fa-solid fa-shield-halved w-4"></i> Security & Audit Logs</button>
+                </nav>
+                <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-400 px-2">Nova Cares Staffing LLC</div>
+            </aside>
+            <div id="admin-main-content">
+                <section id="admin-section-dashboard" class="admin-view active space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wider text-nova-700">Overview</p><h2 class="text-2xl font-bold text-slate-800 mt-1">Dashboard</h2><p class="text-sm text-slate-500 mt-1">Live overview of submitted healthcare skill checklists.</p></div><button type="button" onclick="refreshAdminDashboard()" class="px-3 py-2 rounded-lg border bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button></div>
+                    <div class="admin-stat-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                        <div class="admin-stat-card"><div class="text-xs font-semibold text-slate-500">Total Checklists</div><div id="dash-total" class="text-3xl font-bold text-slate-800 mt-2">0</div><div class="text-xs text-slate-400 mt-1">All submissions received</div></div>
+                        <div class="admin-stat-card"><div class="text-xs font-semibold text-slate-500">Today</div><div id="dash-today" class="text-3xl font-bold text-slate-800 mt-2">0</div><div class="text-xs text-slate-400 mt-1">Submitted today</div></div>
+                        <div class="admin-stat-card"><div class="text-xs font-semibold text-slate-500">Last 7 Days</div><div id="dash-week" class="text-3xl font-bold text-slate-800 mt-2">0</div><div class="text-xs text-slate-400 mt-1">Recent submissions</div></div>
+                        <div class="admin-stat-card"><div class="text-xs font-semibold text-slate-500">Positions Received</div><div id="dash-positions" class="text-3xl font-bold text-slate-800 mt-2">0</div><div class="text-xs text-slate-400 mt-1">Unique specialties</div></div>
+                    </div>
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="flex items-center justify-between mb-3"><h3 class="font-bold text-slate-800">Position-wise Submissions</h3><span class="text-xs text-slate-400">All time</span></div><div id="dash-position-list" class="space-y-3"><p class="text-sm text-slate-400">No submissions yet.</p></div></div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-5"><div class="flex items-center justify-between mb-3"><h3 class="font-bold text-slate-800">Recent Submissions</h3><button type="button" onclick="showAdminSection('submissions')" class="text-xs font-semibold text-nova-700">View all</button></div><div id="dash-recent-list" class="space-y-3"><p class="text-sm text-slate-400">No submissions yet.</p></div></div>
+                    </div>
+                </section>
+
+                <section id="admin-section-submissions" class="admin-view">
             <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden mb-8">
                 <div class="bg-slate-900 p-6 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
@@ -424,6 +466,8 @@
                     </div>
                 </div>
             </div>
+                </section>
+                <section id="admin-section-users" class="admin-view">
             <div id="account-management" class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8 hidden">
                 <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">User Account Management</h2><p class="text-sm text-slate-500 mt-1">Create and manage portal access according to your role.</p></div><button type="button" onclick="loadManagedUsers()" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
                 <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
@@ -435,6 +479,8 @@
                 </form>
                 <div id="managed-users" class="mt-5 overflow-x-auto text-sm"></div>
             </div>
+                </section>
+                <section id="admin-section-skills" class="admin-view">
             <div class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8">
                 <h2 class="text-xl font-bold text-slate-800">Manage Role Skills</h2>
                 <p class="text-sm text-slate-500 mt-1 mb-4">Select a role, edit its skills (one skill per line), then save.</p>
@@ -454,10 +500,20 @@
                     </div>
                 </div>
             </div>
+                </section>
+                <section id="admin-section-audit" class="admin-view">
             <div id="audit-management" class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8 hidden">
                 <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">Security & Audit Logs</h2><p class="text-sm text-slate-500 mt-1">IP address, device/browser, user, date/time and activity. 50 records per page.</p></div><button type="button" onclick="loadAuditLogs(auditPage)" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
                 <div class="overflow-x-auto"><table class="w-full text-left text-xs text-slate-600 min-w-[900px]"><thead class="bg-slate-100 text-slate-700 uppercase"><tr><th class="p-3">User</th><th class="p-3">Activity</th><th class="p-3">IP Address</th><th class="p-3">Device / Browser</th><th class="p-3">Date & Time</th></tr></thead><tbody id="audit-logs-tbody"><tr><td colspan="5" class="p-4 text-center">Loading audit history…</td></tr></tbody></table></div>
                 <div class="flex items-center justify-between mt-4 text-sm"><span id="audit-page-info" class="text-slate-500"></span><div class="flex gap-2"><button type="button" id="audit-prev" onclick="loadAuditLogs(auditPage-1)" class="px-3 py-2 border rounded-lg disabled:opacity-40">Previous</button><button type="button" id="audit-next" onclick="loadAuditLogs(auditPage+1)" class="px-3 py-2 border rounded-lg disabled:opacity-40">Next</button></div></div>
+            </div>
+
+                </section>
+                <section id="admin-section-logins" class="admin-view bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">Login Activity</h2><p class="text-sm text-slate-500 mt-1">Successful and failed sign-in attempts, including IP and device details.</p></div><button type="button" onclick="loadLoginActivity(1)" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
+                    <div class="overflow-x-auto"><table class="w-full text-left text-xs text-slate-600 min-w-[850px]"><thead class="bg-slate-100 text-slate-700 uppercase"><tr><th class="p-3">User / Attempt</th><th class="p-3">Result</th><th class="p-3">IP Address</th><th class="p-3">Device / Browser</th><th class="p-3">Date & Time</th></tr></thead><tbody id="login-activity-tbody"><tr><td colspan="5" class="p-4 text-center">Loading login activity…</td></tr></tbody></table></div>
+                    <div class="flex items-center justify-between mt-4 text-sm"><span id="login-page-info" class="text-slate-500"></span><div class="flex gap-2"><button type="button" id="login-prev" onclick="loadLoginActivity(loginPage-1)" class="px-3 py-2 border rounded-lg disabled:opacity-40">Previous</button><button type="button" id="login-next" onclick="loadLoginActivity(loginPage+1)" class="px-3 py-2 border rounded-lg disabled:opacity-40">Next</button></div></div>
+                </section>
             </div>
         </div>
 
@@ -2046,6 +2102,7 @@
 
                 currentSubmissions = currentSubmissions.filter(sub => String(sub.id) !== String(id));
                 renderAdminTable();
+                renderAdminDashboard();
                 showToast('Checklist submission deleted.', 'success');
             } catch (error) {
                 showToast(error.message || 'Could not delete checklist submission.', 'error');
@@ -2125,6 +2182,44 @@
             try{const r=await fetch('/api/users',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not create account.');e.target.reset();showToast('Account created successfully','success');alert('Account created successfully.\\nUsername: '+payload.username+'\\nPassword: '+payload.password);loadManagedUsers();}catch(err){showToast(err.message,'error');}
         });
 
+
+        function showAdminSection(name) {
+            const section=document.getElementById('admin-section-'+name);
+            if(!section||section.classList.contains('hidden'))return;
+            document.querySelectorAll('#admin-main-content .admin-view').forEach(el=>el.classList.remove('active'));
+            section.classList.add('active');
+            document.querySelectorAll('#admin-sidebar [data-admin-view]').forEach(btn=>btn.classList.toggle('active',btn.dataset.adminView===name));
+            if(name==='logins')loadLoginActivity(loginPage);
+            if(name==='audit')loadAuditLogs(auditPage);
+        }
+        function renderAdminDashboard(){
+            const rows=Array.isArray(currentSubmissions)?currentSubmissions:[];
+            const now=new Date();const startToday=new Date(now.getFullYear(),now.getMonth(),now.getDate());const weekAgo=new Date(startToday);weekAgo.setDate(weekAgo.getDate()-6);
+            const dated=rows.map(x=>({...x,_date:new Date(x.submittedAt||x.submitted_at||0)}));
+            const today=dated.filter(x=>!isNaN(x._date)&&x._date>=startToday).length;
+            const week=dated.filter(x=>!isNaN(x._date)&&x._date>=weekAgo).length;
+            const byPosition={};rows.forEach(x=>{const title=String(x.job?.title||x.jobTitle||x.job_title||'Unspecified').trim()||'Unspecified';byPosition[title]=(byPosition[title]||0)+1;});
+            const positions=Object.entries(byPosition).sort((a,b)=>b[1]-a[1]);
+            document.getElementById('dash-total').textContent=rows.length;
+            document.getElementById('dash-today').textContent=today;
+            document.getElementById('dash-week').textContent=week;
+            document.getElementById('dash-positions').textContent=positions.length;
+            const max=positions.length?positions[0][1]:1;
+            document.getElementById('dash-position-list').innerHTML=positions.length?positions.map(([name,count])=>'<div><div class="flex justify-between gap-3 text-sm mb-1"><span class="font-medium text-slate-700">'+escapeHtml(name)+'</span><span class="font-bold text-slate-800">'+count+'</span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-nova-600" style="width:'+Math.round(count/max*100)+'%"></div></div></div>').join(''):'<p class="text-sm text-slate-400">No submissions yet.</p>';
+            const recent=dated.sort((a,b)=>b._date-a._date).slice(0,6);
+            document.getElementById('dash-recent-list').innerHTML=recent.length?recent.map(x=>'<div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-2"><div class="min-w-0"><div class="font-semibold text-sm text-slate-700 truncate">'+escapeHtml(x.candidate?.fullName||x.candidateName||'Candidate')+'</div><div class="text-xs text-slate-500">'+escapeHtml(x.job?.title||x.jobTitle||'Position not specified')+'</div></div><div class="text-xs text-slate-400 whitespace-nowrap">'+escapeHtml(isNaN(x._date)?'—':formatUsDate(x._date))+'</div></div>').join(''):'<p class="text-sm text-slate-400">No submissions yet.</p>';
+        }
+        function refreshAdminDashboard(){verifyAdminPin();}
+        let loginPage=1;
+        async function loadLoginActivity(page=1){
+            loginPage=Math.max(1,page);const body=document.getElementById('login-activity-tbody');if(!body)return;
+            body.innerHTML='<tr><td colspan="5" class="p-4 text-center">Loading…</td></tr>';
+            try{const r=await fetch('/api/audit/logins?page='+loginPage,{headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not load login activity.');
+                body.innerHTML=d.rows.length?d.rows.map(x=>'<tr class="border-b align-top"><td class="p-3 font-semibold">'+escapeHtml(x.username||'Unknown')+'<div class="text-slate-400 font-normal">'+escapeHtml(x.details||'')+'</div></td><td class="p-3">'+(x.action==='Login successful'?'<span class="text-emerald-700 font-semibold">Successful</span>':'<span class="text-rose-700 font-semibold">Failed</span>')+'</td><td class="p-3 font-mono">'+escapeHtml(x.ipAddress||'Unknown')+'</td><td class="p-3">'+escapeHtml(deviceLabel(x.userAgent))+'</td><td class="p-3 whitespace-nowrap">'+escapeHtml(formatUsDateTime(x.createdAt))+'</td></tr>').join(''):'<tr><td colspan="5" class="p-4 text-center text-slate-400">No login activity recorded yet.</td></tr>';
+                document.getElementById('login-page-info').textContent='Page '+d.page+' of '+d.totalPages+' · '+d.total+' login attempts';document.getElementById('login-prev').disabled=d.page<=1;document.getElementById('login-next').disabled=d.page>=d.totalPages;
+            }catch(e){body.innerHTML='<tr><td colspan="5" class="p-4 text-center text-rose-600">'+escapeHtml(e.message)+'</td></tr>';}
+        }
+
         function openAdminModal() {
             document.getElementById('adminModal').classList.remove('hidden');
             document.getElementById('adminPinInput').value = '';
@@ -2190,23 +2285,27 @@
 
                 currentSubmissions = details;
                 renderAdminTable();
+                renderAdminDashboard();
                 closeAdminModal();
                 document.getElementById('view-job-selection').classList.add('hidden');
                 document.getElementById('view-checklist-form').classList.add('hidden');
                 document.getElementById('portal-admin').classList.remove('hidden');
                 populateSkillConfigRoles();
                 const auditBox=document.getElementById('audit-management');
-                if(auditBox){const canAudit=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected===true;auditBox.classList.toggle('hidden',!canAudit);if(canAudit)loadAuditLogs(1);}
+                if(auditBox){const canAudit=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected===true;document.getElementById('admin-section-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-section-logins')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-logins')?.classList.toggle('hidden',!canAudit);if(canAudit){loadAuditLogs(1);loadLoginActivity(1);}}
                 const accountBox=document.getElementById('account-management');
                 const roleSelect=document.getElementById('new-role');
                 if(accountBox&&roleSelect){
                     const roles=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected?['admin','recruiter']:window.novaCurrentUser?.role==='admin'?['recruiter']:[];
-                    accountBox.classList.toggle('hidden',roles.length===0);
+                    document.getElementById('admin-section-users')?.classList.toggle('hidden',roles.length===0);
+                    document.getElementById('admin-nav-users')?.classList.toggle('hidden',roles.length===0);
+                    accountBox.classList.remove('hidden');
                     roleSelect.innerHTML=roles.map(role=>'<option value="'+role+'">'+role[0].toUpperCase()+role.slice(1)+'</option>').join('');
                     if(roles.length)loadManagedUsers();
                 }
                 document.getElementById('tab-admin-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-nova-700 text-white hover:bg-nova-600 transition";
                 document.getElementById('tab-jobs-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+                showAdminSection("dashboard");
                 showToast(`Loaded ${details.length} saved checklist(s).`, "success");
             } catch (error) {
                 showToast(error.message || "Could not load saved checklists.", "error");
