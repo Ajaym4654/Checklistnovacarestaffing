@@ -82,6 +82,7 @@
         }
 
         /* Admin workspace */
+        #portal-admin.hidden { display:none !important; }
         #portal-admin { display:grid; grid-template-columns:250px minmax(0,1fr); gap:1.25rem; align-items:start; }
         #admin-sidebar { position:sticky; top:5.5rem; background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1rem; box-shadow:0 4px 14px rgba(15,23,42,.05); }
         #admin-sidebar .admin-nav-btn { width:100%; display:flex; align-items:center; gap:.75rem; padding:.75rem .8rem; border-radius:.65rem; text-align:left; color:#475569; font-size:.875rem; font-weight:600; transition:background .15s,color .15s; }
@@ -2292,7 +2293,7 @@
                 document.getElementById('portal-admin').classList.remove('hidden');
                 populateSkillConfigRoles();
                 const auditBox=document.getElementById('audit-management');
-                if(auditBox){const canAudit=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected===true;document.getElementById('admin-section-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-section-logins')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-logins')?.classList.toggle('hidden',!canAudit);if(canAudit){loadAuditLogs(1);loadLoginActivity(1);}}
+                if(auditBox){const canAudit=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected===true;document.getElementById('admin-section-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-section-logins')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-logins')?.classList.toggle('hidden',!canAudit);auditBox.classList.toggle('hidden',!canAudit);if(canAudit){loadAuditLogs(1);loadLoginActivity(1);}}
                 const accountBox=document.getElementById('account-management');
                 const roleSelect=document.getElementById('new-role');
                 if(accountBox&&roleSelect){
