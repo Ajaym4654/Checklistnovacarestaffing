@@ -21,3 +21,19 @@ Standalone Skill Checklist portal extracted from the Skill Checklist module in `
 4. The server creates the required tables and seeds the first protected Super Admin on first startup.
 
 Admin and Recruiter accounts can be provisioned by inserting a bcrypt password hash into the `users` table. Never commit real credentials or `.env`.
+
+
+## Deploy on Render
+1. Create a Neon project and copy the PostgreSQL connection string with SSL enabled.
+2. In Render choose **New + → Blueprint**, connect this repository, and select `render.yaml`.
+3. Enter `DATABASE_URL` and a strong `SUPERADMIN_PASSWORD` when prompted. Render generates `SESSION_SECRET` automatically.
+4. Deploy and wait for `/api/health` to report `ok: true` and `database: neon-postgresql`.
+5. Sign in with `SUPERADMIN_USERNAME` and the password supplied during setup.
+
+The app creates its tables and initial protected Super Admin at startup. Never commit `.env` or credentials.
+
+## Role rules
+- Protected Super Admin: create Admin/Recruiter accounts; reset/delete those accounts; delete checklist submissions.
+- Admin: create, reset and delete Recruiter accounts; review submissions and edit skills.
+- Recruiter: fill checklists; no submissions/admin access.
+- Public visitors: submit a checklist without an account and access the on-screen PDF review/download flow.
