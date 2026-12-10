@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Cares Staffing - Healthcare Skill Checklist</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- JSZip & FileSaver for source code download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <!-- html2pdf for full PDF rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nova: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+
+        /* Two column layout with divider */
+        .skills-grid-two-col {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.25rem;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        .skills-grid-two-col > div {
+            min-width: 0;
+            max-width: 100%;
+        }
+        .skills-grid-two-col > div.space-y-4 {
+            overflow-wrap: anywhere;
+        }
+        .skill-divider {
+            background-color: #cbd5e1;
+            width: 1px;
+            height: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .skills-grid-two-col {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 0.75rem;
+            }
+            .skills-grid-two-col > div {
+                min-width: 0;
+            }
+        }
+
+        /* Print/PDF Optimization */
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; color: black; font-size: 11px; }
+            .pdf-container { width: 100% !important; padding: 0 !important; margin: 0 !important; }
+            .page-break { page-break-before: always; }
+        }
+
+        .star-rating i {
+            transition: color 0.15s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- TOP HEADER -->
+    <header class="bg-nova-900 text-white shadow-lg sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="showJobSelectionView()">
+                <div class="bg-nova-600 p-2 rounded-lg text-white font-bold text-xl">
+                    <i class="fa-solid fa-user-nurse"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">Nova Cares Staffing</h1>
+                    <p class="text-xs text-nova-100">Healthcare Professional Skill Portal</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-3">
+                <button onclick="showJobSelectionView()" id="tab-jobs-btn" class="px-3 py-1.5 rounded-md text-sm font-medium bg-nova-700 text-white hover:bg-nova-600 transition">
+                    <i class="fa-solid fa-list-check mr-1"></i> Job Selection
+                </button>
+                <button onclick="openAdminModal()" id="tab-admin-btn" class="px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-lock mr-1"></i> Admin Portal
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NOTIFICATION ALERT BANNER -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col space-y-2 no-print"></div>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- 1. JOB SELECTION CATALOG LANDING PAGE (DEFAULT INITIAL VIEW) -->
+        <div id="view-job-selection" class="block space-y-6">
+            
+            <!-- HERO BANNER -->
+            <div class="bg-gradient-to-r from-nova-900 via-nova-800 to-nova-600 rounded-2xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
+                <div class="relative z-10 max-w-3xl space-y-3">
+                    <span class="bg-nova-500/30 text-nova-100 border border-nova-400/30 text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wider">
+                        Clinical Skill Assessment Portal
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold leading-tight">
+                        Select Your Position to Complete Your Clinical Skill Checklist
+                    </h2>
+                    <p class="text-nova-100 text-sm sm:text-base leading-relaxed">
+                        Please choose your specialty below to open the corresponding skill evaluation form. It takes approximately 3 to 5 minutes to complete. No login or account required!
+                    </p>
+                </div>
+            </div>
+
+            <!-- SEARCH & CATEGORY FILTER BAR -->
+            <div class="bg-white p-4 rounded-xl shadow-md border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
+                <!-- Search Box -->
+                <div class="relative w-full md:w-96">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                    <input type="text" id="jobSearchInput" name="job-position-filter-field" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" onkeyup="filterJobs()" placeholder="Search position (e.g., ICU, Surgical Tech, ER)..." class="w-full pl-10 pr-4 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-nova-600 outline-none">
+                </div>
+
+                <!-- Category Tabs -->
+                <div class="flex items-center space-x-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+                    <button onclick="setCategoryFilter('all')" id="filter-all" class="px-4 py-2 rounded-lg text-xs font-semibold bg-nova-800 text-white shadow">
+                        All Positions
+                    </button>
+                    <button onclick="setCategoryFilter('nursing')" id="filter-nursing" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        <i class="fa-solid fa-user-nurse mr-1"></i> Nursing
+                    </button>
+                    <button onclick="setCategoryFilter('allied')" id="filter-allied" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        <i class="fa-solid fa-heart-pulse mr-1"></i> Allied Health
+                    </button>
+                </div>
+            </div>
+
+            <!-- JOB CARDS GRID CATALOG -->
+            <div id="job-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamically Rendered Job Cards -->
+            </div>
+        </div>
+
+
+        <!-- 2. CHECKLIST FORM PORTAL (OPENED AFTER SELECTING JOB) -->
+        <div id="view-checklist-form" class="hidden">
+            
+            <!-- BACK BUTTON BAR -->
+            <div class="mb-4 flex items-center justify-between">
+                <button onclick="showJobSelectionView()" class="inline-flex items-center px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold text-xs shadow-sm transition">
+                    <i class="fa-solid fa-arrow-left mr-2 text-nova-700"></i> Back to Job Selection
+                </button>
+                <span id="form-selected-badge" class="bg-nova-100 text-nova-800 text-xs font-bold px-3 py-1.5 rounded-full border border-nova-200">
+                    Selected Specialty: <span id="form-job-title-display">---</span>
+                </span>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden mb-8">
+                <div class="bg-gradient-to-r from-nova-800 to-nova-600 p-6 text-white">
+                    <h2 class="text-2xl font-bold mb-1" id="form-header-title">Clinical Skill Assessment</h2>
+                    <p class="text-nova-100 text-sm">Fill in your information and complete the 5-star skill rating self-assessment.</p>
+                </div>
+
+                <form id="skillsForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-8">
+                    
+                    <!-- 1. PERSONAL DETAILS -->
+                    <section>
+                        <h3 class="text-lg font-semibold text-nova-900 border-b pb-2 mb-4 flex items-center">
+                            <span class="bg-nova-100 text-nova-800 rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold mr-2">1</span>
+                            Candidate Personal Details
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                                <input type="text" id="cand_fullname" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-nova-600 outline-none" placeholder="e.g. Sarah Jenkins, RN">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth (MM/DD/YYYY) *</label>
+                                <div class="relative cursor-pointer" onclick="openUsDatePicker('cand_dob')">
+                                    <input type="text" id="cand_dob_display" readonly placeholder="MM/DD/YYYY" aria-label="Date of Birth (MM/DD/YYYY)" class="w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-2 focus:ring-nova-600 outline-none cursor-pointer" onclick="openUsDatePicker('cand_dob')">
+                                    <i class="fa-solid fa-calendar-days absolute right-3 top-2.5 text-slate-400 pointer-events-none"></i>
+                                    <input type="date" id="cand_dob" required aria-label="Choose Date of Birth" onchange="syncUsDateDisplay('cand_dob')" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
+                                <input type="email" id="cand_email" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-nova-600 outline-none" placeholder="sarah@example.com">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+                                <input type="tel" id="cand_phone" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-nova-600 outline-none" placeholder="(555) 000-0000">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1 mt-3">Emergency Contact Number</label>
+                                <input type="tel" id="cand_emergency_phone" class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-nova-600 outline-none" placeholder="Emergency contact phone number">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Address *</label>
+                                <input type="text" id="cand_address" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-nova-600 outline-none" placeholder="123 Health Ave, Suite 4, City, State, ZIP">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Last 4 Digits of SSN *</label>
+                                <input type="password" id="cand_ssn" maxlength="4" pattern="\d{4}" required class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-nova-600 outline-none" placeholder="••••">
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 2. RATING LEGEND -->
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-xs text-blue-900 space-y-1">
+                        <div class="font-bold text-sm text-nova-900 mb-1"><i class="fa-solid fa-circle-info mr-1"></i> Self-Assessment Rating Legend (1 to 5 Stars):</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-1">
+                            <div><strong class="text-nova-800">1 Star:</strong> No Experience</div>
+                            <div><strong class="text-nova-800">2 Stars:</strong> Needs Supervision</div>
+                            <div><strong class="text-nova-800">3 Stars:</strong> Competent</div>
+                            <div><strong class="text-nova-800">4 Stars:</strong> Proficient</div>
+                            <div><strong class="text-nova-800">5 Stars:</strong> Expert / Master</div>
+                        </div>
+                    </div>
+
+                    <!-- 3. SKILLS EVALUATION - TWO COLUMNS WITH DIVIDER -->
+                    <section>
+                        <div class="flex items-center justify-between border-b pb-2 mb-4">
+                            <h3 class="text-lg font-semibold text-nova-900 flex items-center">
+                                <span class="bg-nova-100 text-nova-800 rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold mr-2">2</span>
+                                Clinical Skills Matrix
+                            </h3>
+                            <span class="text-xs bg-slate-100 border text-slate-600 px-2.5 py-1 rounded-full">
+                                Two-Column A4 Layout
+                            </span>
+                        </div>
+
+                        <!-- DYNAMIC TWO COLUMN CONTAINER -->
+                        <div id="skills-two-column-wrapper">
+                            <!-- Injected by JavaScript -->
+                        </div>
+                    </section>
+
+                    <!-- 4. PROFESSIONAL REFERENCES (FROM DATE & TO DATE) -->
+                    <section>
+                        <h3 class="text-lg font-semibold text-nova-900 border-b pb-2 mb-4 flex items-center">
+                            <span class="bg-nova-100 text-nova-800 rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold mr-2">3</span>
+                            Supervisory References & Duration Worked (Optional)
+                        </h3>
+                        <p class="text-xs text-slate-500 mb-4">References are optional. You may provide supervisor details and work dates if available, or leave this entire section blank.</p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Reference 1 -->
+                            <div class="p-4 border rounded-xl bg-slate-50/50 space-y-3">
+                                <h4 class="font-semibold text-sm text-nova-800 border-b pb-1">Reference 1 (Supervisor)</h4>
+                                <div>
+                                    <label class="block text-xs text-slate-600">Supervisor Name</label>
+                                    <input type="text" id="ref1_name" class="w-full px-3 py-1.5 border rounded text-sm bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-600">Facility / Hospital Name</label>
+                                    <input type="text" id="ref1_facility" class="w-full px-3 py-1.5 border rounded text-sm bg-white">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs text-slate-600">Role / Title</label>
+                                        <input type="text" id="ref1_title" class="w-full px-3 py-1.5 border rounded text-sm bg-white" placeholder="e.g. Nurse Manager">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-slate-600">Phone Number</label>
+                                        <input type="tel" id="ref1_phone" class="w-full px-3 py-1.5 border rounded text-sm bg-white">
+                                    </div>
+                                </div>
+                                <!-- WORK DURATION: FROM DATE & TO DATE -->
+                                <div class="grid grid-cols-2 gap-2 bg-white p-2 rounded border border-slate-200">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700">From Date</label>
+                                        <div class="relative cursor-pointer mt-0.5" onclick="openUsDatePicker('ref1_from')">
+                                            <input type="text" id="ref1_from_display" readonly placeholder="MM/YYYY" aria-label="Reference 1 From Month and Year (MM/YYYY)" class="w-full text-xs p-1 border rounded bg-white cursor-pointer">
+                                            <i class="fa-solid fa-calendar-days absolute right-2 top-1.5 text-slate-400 pointer-events-none"></i>
+                                            <input type="month" id="ref1_from" aria-label="Choose Reference 1 From Month and Year" onchange="syncUsMonthDisplay('ref1_from')" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700">To Date</label>
+                                        <div class="relative cursor-pointer mt-0.5" onclick="openUsDatePicker('ref1_to')">
+                                            <input type="text" id="ref1_to_display" readonly placeholder="MM/YYYY" aria-label="Reference 1 To Month and Year (MM/YYYY)" class="w-full text-xs p-1 border rounded bg-white cursor-pointer">
+                                            <i class="fa-solid fa-calendar-days absolute right-2 top-1.5 text-slate-400 pointer-events-none"></i>
+                                            <input type="month" id="ref1_to" aria-label="Choose Reference 1 To Month and Year" onchange="syncUsMonthDisplay('ref1_to')" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Reference 2 -->
+                            <div class="p-4 border rounded-xl bg-slate-50/50 space-y-3">
+                                <h4 class="font-semibold text-sm text-nova-800 border-b pb-1">Reference 2 (Supervisor)</h4>
+                                <div>
+                                    <label class="block text-xs text-slate-600">Supervisor Name</label>
+                                    <input type="text" id="ref2_name" class="w-full px-3 py-1.5 border rounded text-sm bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-600">Facility / Hospital Name</label>
+                                    <input type="text" id="ref2_facility" class="w-full px-3 py-1.5 border rounded text-sm bg-white">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs text-slate-600">Role / Title</label>
+                                        <input type="text" id="ref2_title" class="w-full px-3 py-1.5 border rounded text-sm bg-white" placeholder="e.g. Charge Nurse">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-slate-600">Phone Number</label>
+                                        <input type="tel" id="ref2_phone" class="w-full px-3 py-1.5 border rounded text-sm bg-white">
+                                    </div>
+                                </div>
+                                <!-- WORK DURATION: FROM DATE & TO DATE -->
+                                <div class="grid grid-cols-2 gap-2 bg-white p-2 rounded border border-slate-200">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700">From Date</label>
+                                        <div class="relative cursor-pointer mt-0.5" onclick="openUsDatePicker('ref2_from')">
+                                            <input type="text" id="ref2_from_display" readonly placeholder="MM/YYYY" aria-label="Reference 2 From Month and Year (MM/YYYY)" class="w-full text-xs p-1 border rounded bg-white cursor-pointer">
+                                            <i class="fa-solid fa-calendar-days absolute right-2 top-1.5 text-slate-400 pointer-events-none"></i>
+                                            <input type="month" id="ref2_from" aria-label="Choose Reference 2 From Month and Year" onchange="syncUsMonthDisplay('ref2_from')" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700">To Date</label>
+                                        <div class="relative cursor-pointer mt-0.5" onclick="openUsDatePicker('ref2_to')">
+                                            <input type="text" id="ref2_to_display" readonly placeholder="MM/YYYY" aria-label="Reference 2 To Month and Year (MM/YYYY)" class="w-full text-xs p-1 border rounded bg-white cursor-pointer">
+                                            <i class="fa-solid fa-calendar-days absolute right-2 top-1.5 text-slate-400 pointer-events-none"></i>
+                                            <input type="month" id="ref2_to" aria-label="Choose Reference 2 To Month and Year" onchange="syncUsMonthDisplay('ref2_to')" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 5. ATTESTATION & SIGNATURE -->
+                    <section class="bg-slate-50 p-4 sm:p-6 rounded-xl border border-slate-200 space-y-4">
+                        <h3 class="text-md font-semibold text-slate-800">Declaration & Legal Sign-off</h3>
+                        <div class="flex items-start space-x-3">
+                            <input type="checkbox" id="cand_attest" required class="mt-1 h-4 w-4 text-nova-600 focus:ring-nova-500 rounded border-slate-300">
+                            <label for="cand_attest" class="text-xs text-slate-600 leading-relaxed">
+                                I hereby certify that the skill ratings, work duration dates, and supervisory references provided above are accurate representations of my clinical qualifications. I authorize Nova Care Staffing to verify all details.
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Digital Signature (Type Full Name) *</label>
+                                <input type="text" id="cand_signature" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white font-serif italic text-lg" placeholder="Signature Full Name">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Submission Date *</label>
+                                <div class="relative cursor-pointer" onclick="openUsDatePicker('cand_date')">
+                                    <input type="text" id="cand_date_display" readonly placeholder="MM/DD/YYYY" aria-label="Submission Date (MM/DD/YYYY)" class="w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-2 focus:ring-nova-600 outline-none cursor-pointer" onclick="openUsDatePicker('cand_date')">
+                                    <i class="fa-solid fa-calendar-days absolute right-3 top-2.5 text-slate-400 pointer-events-none"></i>
+                                    <input type="date" id="cand_date" required aria-label="Choose Submission Date" onchange="syncUsDateDisplay('cand_date')" class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SUBMIT BUTTONS -->
+                    <div class="flex flex-col sm:flex-row items-center justify-end space-y-3 sm:space-y-0 sm:space-x-4 pt-4 border-t">
+                        <button type="button" onclick="showJobSelectionView()" class="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-100">
+                            Cancel
+                        </button>
+                        <button type="submit" class="w-full sm:w-auto px-8 py-2.5 rounded-lg bg-nova-700 text-white font-semibold text-sm hover:bg-nova-800 transition shadow-lg flex items-center justify-center">
+                            <i class="fa-solid fa-paper-plane mr-2"></i> Submit & Generate Complete PDF
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+
+        <!-- 3. ADMIN PANEL PORTAL -->
+        <div id="portal-admin" class="hidden">
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8">
+                <h2 class="text-xl font-bold text-slate-800">Manage Role Skills</h2>
+                <p class="text-sm text-slate-500 mt-1 mb-4">Select a role, edit its skills (one skill per line), then save.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="skillConfigJob" class="block text-xs font-semibold text-slate-700 mb-1">Healthcare role</label>
+                        <select id="skillConfigJob" onchange="loadSkillsIntoEditor()" class="w-full border rounded-lg p-3 text-sm bg-white"></select>
+                        <p id="skillConfigMeta" class="text-xs text-slate-500 mt-2"></p>
+                    </div>
+                    <div>
+                        <label for="skillConfigText" class="block text-xs font-semibold text-slate-700 mb-1">Skills — one per line</label>
+                        <textarea id="skillConfigText" rows="10" class="w-full border rounded-lg p-3 text-sm" placeholder="Enter one skill per line"></textarea>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <button type="button" onclick="saveSkillsConfig()" class="px-4 py-2 rounded-lg bg-nova-700 hover:bg-nova-800 text-white text-sm font-semibold">Save Skills</button>
+                            <button type="button" onclick="loadSkillsIntoEditor()" class="px-4 py-2 rounded-lg border text-sm font-semibold">Discard Changes</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden mb-8">
+                <div class="bg-slate-900 p-6 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="bg-nova-600 text-xs px-2 py-0.5 rounded uppercase tracking-wider font-semibold">Admin Panel</span>
+                            <h2 class="text-2xl font-bold">Submitted Healthcare Checklists</h2>
+                        </div>
+                        <p class="text-slate-400 text-xs mt-1">Review complete filled skill scores, date ranges, and download full A4 PDFs.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="exportAllSubmissions()" class="px-3 py-2 bg-nova-700 hover:bg-nova-600 rounded-lg text-xs font-semibold flex items-center">
+                            <i class="fa-solid fa-download mr-1.5"></i> Export Submissions Data
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-slate-600">
+                            <thead class="bg-slate-100 text-slate-700 uppercase text-xs">
+                                <tr>
+                                    <th class="p-3">Candidate</th>
+                                    <th class="p-3">Position Selected</th>
+                                    <th class="p-3">Submitted On</th>
+                                    <th class="p-3">References Date Ranges</th>
+                                    <th class="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-submissions-tbody" class="divide-y divide-slate-200">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ADMIN LOGIN PIN MODAL -->
+    <div id="adminModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div class="text-center">
+                <div class="w-12 h-12 bg-nova-100 text-nova-700 rounded-full flex items-center justify-center mx-auto mb-2 text-xl">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">Administrator Access</h3>
+                <p class="text-xs text-slate-500">Continue with your HealthRecruit administrator account</p>
+            </div>
+            <div>
+                <input type="password" id="adminPinInput" class="w-full text-center text-2xl tracking-widest px-4 py-2 border rounded-lg focus:ring-2 focus:ring-nova-600 outline-none" placeholder="••••" maxlength="4">
+            </div>
+            <div class="flex space-x-3">
+                <button onclick="closeAdminModal()" class="w-1/2 py-2 rounded-lg border text-slate-600 text-sm font-medium hover:bg-slate-50">Cancel</button>
+                <button onclick="verifyAdminPin()" class="w-1/2 py-2 rounded-lg bg-nova-700 text-white text-sm font-semibold hover:bg-nova-800">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FULL DETAILED REVIEW & PDF PRINT MODAL -->
+    <div id="reviewPdfModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-2xl max-w-5xl w-full my-auto overflow-hidden flex flex-col h-[95vh] max-h-[95vh]">
+            <!-- Modal Header -->
+            <div class="bg-slate-800 p-4 text-white flex items-center justify-between no-print">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-file-pdf text-red-400 text-xl"></i>
+                    <h3 class="font-bold text-sm sm:text-base">Filled Skill Checklist PDF Review</h3>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="downloadCurrentModalPdf()" class="px-3 py-1.5 bg-nova-600 hover:bg-nova-500 text-white rounded text-xs font-semibold flex items-center">
+                        <i class="fa-solid fa-file-arrow-down mr-1"></i> Download PDF
+                    </button>
+                    <button onclick="closeReviewModal()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded text-xs font-semibold">
+                        Close
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Printable Canvas Body -->
+            <div id="printable-pdf-content" class="p-6 sm:p-8 bg-white text-slate-800 space-y-6 text-xs flex-1 min-h-0 overflow-y-auto" style="height:auto; max-height:none;">
+                <!-- Dynamically populated filled report -->
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-6 border-t border-slate-800 no-print mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+            <p>© 2026 Nova Cares Staffing.</p>
+            <p class="text-slate-500">Auto-dispatches completed scorecards to Nova Cares Staffing</span></p>
+        </div>
+    </footer>
+
+    <!-- JS SCRIPT LOGIC -->
+    <script>
+        // DATA STRUCTURE: Positions & Detailed Skills
+        const JOBS_DATABASE = [
+            {
+                id: "cna",
+                category: "nursing",
+                title: "Certified Nursing Assistant (CNA)",
+                badge: "Nursing",
+                time: "~3 mins",
+                skills: [
+                    "## Core CNA Competencies",
+                    "Vital Signs Measurement & Charting",
+                    "Assistance with ADLs (Bathing, Dressing, Feeding)",
+                    "Patient Transfer & Range of Motion Exercises",
+                    "I&O (Input & Output) Documentation",
+                    "Infection Control & PPE Guidelines",
+                    "Bed Making & Hygiene Care",
+                    "Safety & Fall Prevention Protocol Execution",
+                    "Specimen Collection Assistance",
+                    "## Patient Rights",
+                    "Communicates and obtains information while respecting patient rights, privacy, and confidentiality in accordance with HIPAA",
+                    "Involves patient and family and respects their role in determining care, including Advance Directives",
+                    "Complies with nursing staff responsibilities under hospital organ donation policy",
+                    "Meets patient and family communication needs, including interpreter services",
+                    "Provides accurate information to patients and families in a timely manner",
+                    "## Vital Signs and Weights",
+                    "Obtaining and recording vital signs and weights",
+                    "Blood pressure, including orthostatic",
+                    "Radial pulse",
+                    "Oral temperature",
+                    "Rectal temperature",
+                    "Axillary temperature",
+                    "Tympanic temperature",
+                    "Respirations",
+                    "Weight in pounds and kilograms",
+                    "Recognizing cardiac arrest",
+                    "Activating code team",
+                    "Bringing emergency equipment to room",
+                    "Providing appropriate code support",
+                    "## Use of Electronic VS Equipment",
+                    "Automatic BP machine (Dinamap)",
+                    "Electronic thermometer",
+                    "Applying oximeter",
+                    "## Scale Use",
+                    "Standing scale",
+                    "Chair scale",
+                    "Bed scale",
+                    "## GI/GU and Neuro Skills",
+                    "Report abnormal findings",
+                    "Bowel function",
+                    "Bladder function",
+                    "## Administering Enemas",
+                    "Tap water enema",
+                    "Fleets enema",
+                    "Return flow enema",
+                    "## Elimination and Catheter Care",
+                    "Placing and removing bed pan",
+                    "Clamping catheter",
+                    "Emptying Foley bag",
+                    "Placing condom catheter",
+                    "Emptying and replacing established ostomy bag",
+                    "## Nutrition",
+                    "Estimating intake",
+                    "Setting up for meals",
+                    "Feeding patients",
+                    "Aspiration precautions",
+                    "Nourishments",
+                    "Counting calories",
+                    "Fluid restriction",
+                    "NPO",
+                    "## Specimens",
+                    "Collecting stool",
+                    "Collecting sputum",
+                    "Labeling specimens and preparing for transport",
+                    "## Collecting Urine",
+                    "Clean catch urine collection",
+                    "24-hour urine collection",
+                    "## Hygiene/Skin",
+                    "Risk factors for skin breakdown",
+                    "Observing pressure points for redness or breakdown",
+                    "## Bathing/Daily Hygiene",
+                    "Bathing (shower/tub/Arjo)",
+                    "Oral care, including patients who are NPO or comatose",
+                    "Peri care",
+                    "Foot care for patients with impaired circulation or sensation",
+                    "Incontinence care",
+                    "Shaving and precautions",
+                    "Reducing pressure and friction",
+                    "## Use of Pressure and Friction Reduction Devices",
+                    "Special beds/mattresses",
+                    "Heel and elbow protection",
+                    "Foot cradles",
+                    "Use of shower chair",
+                    "Use of bath/shower boat",
+                    "## Infection Control",
+                    "Reverse isolation",
+                    "Body substance isolation",
+                    "TB precautions",
+                    "MRSA precautions",
+                    "Hand washing",
+                    "Infectious/hazardous waste disposal",
+                    "Supply/equipment disposal",
+                    "Use of disposable thermometer",
+                    "Use of CPR mask/bag",
+                    "## Proper Use of Specific Barrier Methods",
+                    "Gloves",
+                    "Gown",
+                    "Mask/goggles",
+                    "## Patient Safety",
+                    "Determining patient ID",
+                    "Identifying safety hazards",
+                    "Determining need for additional help",
+                    "Assessing safety and ADL needs",
+                    "Recognizing abuse: substance, physical, emotional, etc.",
+                    "Maintaining clean, orderly work area",
+                    "Handling hazardous materials",
+                    "Proper body mechanics",
+                    "ROM exercises",
+                    "Transferring to bed, wheelchair, commode, etc.",
+                    "Turning and positioning",
+                    "Patient safety module",
+                    "Reporting broken equipment",
+                    "Responding to safety hazards",
+                    "Use of Hoyer lift (Dextra/Maxi)",
+                    "Bed operation",
+                    "Use of wheel locks",
+                    "Use of alarms: bed, patient, unit",
+                    "Use of call light",
+                    "Documenting use of restraints",
+                    "Use of transfer belt",
+                    "Use of gait belt for ambulation",
+                    "Use of seizure pads",
+                    "## Application of Restraints",
+                    "Belt, including seat belt",
+                    "Wrist/ankle restraints",
+                    "Vest restraint",
+                    "## Care Routines — New Admissions and Transfers",
+                    "Inventory and disposition of belongings; use of checklist",
+                    "Room orientation and call bell",
+                    "## Post-op Patients",
+                    "Transferring into bed",
+                    "Call bell access",
+                    "Assist with turns",
+                    "ROM exercises for post-op patients",
+                    "## Maintaining O2 Therapy",
+                    "Replacing mask or nasal cannula if needed",
+                    "Notifying nurse of problems",
+                    "Basic comfort measures",
+                    "## Preparation for and Transfer to SNF",
+                    "Early bath",
+                    "Preparing belongings",
+                    "Preparing for and explaining routines to patient",
+                    "Post mortem care",
+                    "Use of incentive spirometer",
+                    "## Removing/Replacing Stockings",
+                    "Antiembolic stockings",
+                    "Sequential stockings",
+                    "## Communication",
+                    "Using appropriate abbreviations",
+                    "Identifying unusual patient incidents that require reporting",
+                    "Reinforcing RN teaching with patient",
+                    "Selecting and using forms appropriately",
+                    "Using alternate communication tools/devices",
+                    "## Communicating to RN",
+                    "Changes in patient condition",
+                    "Patient needs, complaints, and concerns",
+                    "Unusual incidents",
+                    "## Recording and Reporting",
+                    "Vital signs",
+                    "Bathing/hygiene",
+                    "Turning and repositioning",
+                    "Ambulation and activity",
+                    "Diet intake and calorie count",
+                    "Bowel movements",
+                    "Shift volumes and totals",
+                    "Marking/measuring urine, gastric fluid, NG drainage, emesis, and diarrhea",
+                    "## Age-Specific Competencies",
+                    "Infant (birth–1 year)",
+                    "Preschooler (ages 2–5 years)",
+                    "Childhood (ages 6–12 years)",
+                    "Adolescents (ages 13–21 years)",
+                    "Young adults (ages 22–39 years)",
+                    "Adults (ages 40–64 years)",
+                    "Older adults (ages 65–79 years)",
+                    "Elderly (ages 80+ years)",
+                    "## Unit Activity",
+                    "Identifying unusual incidents on the unit that require reporting",
+                    "Locating and using appropriate hospital and patient-care reference materials",
+                    "Charging for patient-care items",
+                    "Completing risk management reports as needed",
+                    "Obtaining needed supplies and equipment",
+                    "Reporting and following up on faulty equipment and supplies",
+                    "Using telephone system"
+]
+            },
+            {
+                id: "rn-medsurg",
+                category: "nursing",
+                title: "RN - Medical-Surgical / Telemetry",
+                badge: "Nursing",
+                time: "~4 mins",
+                skills: [
+                    "Telemetry Strip Interpretation",
+                    "Central Line & PICC Care",
+                    "Post-Operative Patient Recovery",
+                    "Medication Administration (PO, IV, SC)",
+                    "Diabetes Care & Insulin Drips",
+                    "Wound VAC & Complex Dressing Changes",
+                    "Fall Risk & Pressure Injury Prevention",
+                    "Tracheostomy Care & Suctioning",
+                    "Enteral Nutrition & PEG Tube Management",
+                    "Patient Discharge Planning"
+                ]
+            },
+            {
+                id: "rn-er",
+                category: "nursing",
+                title: "RN - Emergency Room (ER)",
+                badge: "Nursing",
+                time: "~4 mins",
+                skills: [
+                    "Rapid Triage & ESI Assessment",
+                    "Trauma Resuscitation & Care",
+                    "Pediatric & Adult Emergency Protocol",
+                    "Sedation & Procedural Assistance",
+                    "Cardiac Arrest & Stroke Protocol Execution",
+                    "Wound Care, Suturing Support & Splinting",
+                    "IV Insertion & Blood Product Transfusion",
+                    "Poisoning & Overdose Management",
+                    "Crisis Intervention & Behavioral Health Triage",
+                    "Discharge Teaching & Transfer Procedures"
+                ]
+            },
+            {
+                id: "icu-rn",
+                category: "nursing",
+                title: "RN - Intensive Care Unit (ICU)",
+                badge: "Nursing",
+                time: "~5 mins",
+                skills: [
+                    "Hemodynamic Monitoring (A-Line, CVP, Swan-Ganz)",
+                    "Mechanical Ventilation & Airway Management",
+                    "Titration of Vasoactive & Inotropic Drips",
+                    "Code Blue / ACLS Protocol Execution",
+                    "CRRT / Continuous Renal Replacement Therapy",
+                    "Intracranial Pressure (ICP) Monitoring",
+                    "ECG / Arrhythmia Interpretation & Defibrillation",
+                    "Post-Surgical Cardiac Recovery Care",
+                    "Pain Management & Sedation Titration",
+                    "EHR Documentation (Epic / Cerner)"
+                ]
+            },
+            {
+                id: "lpn",
+                category: "nursing",
+                title: "Licensed Practical Nurse (LPN)",
+                badge: "Nursing",
+                time: "~3 mins",
+                skills: [
+                    "Oral, Topically & SC Medication Administration",
+                    "Wound Care & Sterile Dressing Changes",
+                    "Foley Catheterization & Care",
+                    "G-Tube Feeding & Care",
+                    "Blood Glucose Monitoring",
+                    "Patient Vital Signs & Physical Assessment",
+                    "Phlebotomy & Lab Specimen Collection",
+                    "Patient & Family Education"
+                ]
+            },
+            {
+                id: "rn-or",
+                category: "nursing",
+                title: "RN - Operating Room (Circulator / Scrub)",
+                badge: "Nursing",
+                time: "~4 mins",
+                skills: [
+                    "Sterile Field Maintenance & Asepsis",
+                    "Intraoperative Circulating Documentation",
+                    "Surgical Counts (Sponge, Needle, Instrument)",
+                    "Patient Positioning & Surgical Prep",
+                    "Anesthesia Assistance & Monitoring",
+                    "Specimen Handling & Labeling",
+                    "Electrosurgical Unit (ESU) Safety",
+                    "OR Room Breakdown & Infection Control"
+                ]
+            },
+            {
+                id: "surgical-tech",
+                category: "allied",
+                title: "Surgical Technologist",
+                badge: "Allied Health",
+                time: "~4 mins",
+                skills: [
+                    "Aseptic Technique & Sterile Field Maintenance",
+                    "Surgical Instrumentation Preparation & Passing",
+                    "Sponge, Needle, and Instrument Counts",
+                    "Operating Room Setup & Breakdown",
+                    "Laparoscopic & Robotic Surgery Setup",
+                    "Patient Positioning for Surgical Procedures",
+                    "Haemostasis & Tissue Handling Assistance",
+                    "Sterilization & Autoclave Operation"
+                ]
+            },
+            {
+                id: "physical-therapist",
+                category: "allied",
+                title: "Physical Therapist (PT)",
+                badge: "Allied Health",
+                time: "~4 mins",
+                skills: [
+                    "Comprehensive Physical Assessment & Mobility Testing",
+                    "Development of Individualized Plan of Care (POC)",
+                    "Gait Training & Assistive Device Fitting",
+                    "Manual Therapy & Joint Mobilization",
+                    "Post-Surgical Rehabilitation Protocols",
+                    "Neurological Rehabilitation",
+                    "Patient & Family Ergonomic Education",
+                    "Billing Code & Progress Note Documentation"
+                ]
+            },
+            {
+                id: "rad-tech",
+                category: "allied",
+                title: "Radiologic Technologist (X-Ray)",
+                badge: "Allied Health",
+                time: "~3 mins",
+                skills: [
+                    "Diagnostic X-Ray Positioning & Exposure",
+                    "Fluoroscopy Assistance",
+                    "Radiation Safety & Lead Shielding (ALARA)",
+                    "PACS & RIS Image Archiving",
+                    "Pediatric Radiography Techniques",
+                    "Trauma & Portable X-Ray Execution",
+                    "Equipment Calibration & Quality Assurance",
+                    "Patient Care & Contrast Media Safety"
+                ]
+            },
+            {
+                id: "respiratory-tech",
+                category: "allied",
+                title: "Respiratory Therapist (RRT)",
+                badge: "Allied Health",
+                time: "~4 mins",
+                skills: [
+                    "Arterial Blood Gas (ABG) Sampling & Analysis",
+                    "Mechanical Ventilator Setup & Management",
+                    "BiPAP / CPAP Titration",
+                    "Nebulizer & Inhaler Therapy",
+                    "Airway Clearance & Suctioning",
+                    "Intubation Assistance",
+                    "Pulmonary Function Testing (PFT)",
+                    "Emergency Airway Protocol Execution"
+                ]
+            },
+            {
+                id: "rn-ltc", category: "nursing",
+                title: "Registered Nurse - Long-Term Care (LTC)", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-ambulatory", category: "nursing",
+                title: "RN - Ambulatory", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-outpatient-clinic", category: "nursing",
+                title: "RN - Outpatient Clinic", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-pcu", category: "nursing",
+                title: "RN - Progressive Care Unit (PCU)", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-intermediate-care", category: "nursing",
+                title: "RN - Intermediate Care", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-stepdown", category: "nursing",
+                title: "RN - Stepdown", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-observation", category: "nursing",
+                title: "RN - Observation Unit", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-ld", category: "nursing",
+                title: "RN - Labor and Delivery (L&D)", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-psych", category: "nursing",
+                title: "RN - Psychiatric", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "nurse-manager-supervisor", category: "nursing",
+                title: "Nurse Manager / Supervisor", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-endoscopy", category: "nursing",
+                title: "RN - Endoscopy", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-pacu", category: "nursing",
+                title: "RN - Post-Anesthesia Care Unit (PACU)", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-oncology", category: "nursing",
+                title: "RN - Oncology", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-phone-triage", category: "nursing",
+                title: "RN - Phone Triage", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-case-manager", category: "nursing",
+                title: "RN - Case Manager", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-wound-care", category: "nursing",
+                title: "RN - Wound Care", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-picc", category: "nursing",
+                title: "RN - PICC", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-home-health", category: "nursing",
+                title: "RN - Home Health", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-ir", category: "nursing",
+                title: "RN - Interventional Radiology (IR)", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-cath-lab", category: "nursing",
+                title: "RN - Cath Lab", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "rn-pre-operative", category: "nursing",
+                title: "RN - Pre-Operative", badge: "Nursing",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "physical-therapist-assistant", category: "allied",
+                title: "Physical Therapist Assistant (PTA)", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "sterile-processing-tech", category: "allied",
+                title: "Sterile Processing Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "cardiac-echo-tech", category: "allied",
+                title: "Cardiac Echo Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "mri-tech", category: "allied",
+                title: "MRI Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "ultrasound-tech", category: "allied",
+                title: "Ultrasound Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "patient-care-tech", category: "allied",
+                title: "Patient Care Technician", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "medical-lab-tech", category: "allied",
+                title: "Medical Lab Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "anesthesia-tech", category: "allied",
+                title: "Anesthesia Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "phlebotomist", category: "allied",
+                title: "Phlebotomist", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "monitor-tech", category: "allied",
+                title: "Monitor Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "paramedic", category: "allied",
+                title: "Paramedic", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "ep-tech", category: "allied",
+                title: "EP Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "psych-tech", category: "allied",
+                title: "Psych Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "pathology-assistant", category: "allied",
+                title: "Pathology Assistant", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "endo-gi-tech", category: "allied",
+                title: "Endo/GI Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "sleep-tech", category: "allied",
+                title: "Sleep Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "ct-tech", category: "allied",
+                title: "CT Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "pharmacy-tech", category: "allied",
+                title: "Pharmacy Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "medical-physicist", category: "allied",
+                title: "Medical Physicist", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "radiology-tech", category: "allied",
+                title: "Radiology Tech", badge: "Allied",
+                time: "~3 mins", skills: []
+            },
+            {
+                id: "clinical-social-worker", category: "clinical",
+                title: "Clinical Social Worker", badge: "Clinical",
+                time: "~3 mins", skills: []
+            }
+        ];
+
+        // Rating Text
+        const RATING_TEXT = {
+            1: "1 - No Experience",
+            2: "2 - Needs Supervision",
+            3: "3 - Competent",
+            4: "4 - Proficient",
+            5: "5 - Expert"
+        };
+
+        // App State
+        let currentSelectedJob = null;
+        let currentRatings = {};
+        let activeCategoryFilter = 'all';
+        let currentSubmissions = JSON.parse(localStorage.getItem('nova_submissions') || '[]');
+        let activeReviewSubmission = null;
+        const checklistParams = new URLSearchParams(window.location.search);
+        const candidateToken = null;
+        const publicMode = checklistParams.get('public') === '1';
+
+        window.onload = async function() {
+            document.getElementById('cand_date').value = formatUsDate(new Date().toISOString().slice(0, 10));
+            await loadChecklistConfigs();
+            renderJobCatalog();
+            renderAdminTable();
+            if (publicMode) {
+                document.getElementById('tab-admin-btn')?.classList.add('hidden');
+            } else if (!localStorage.getItem('ats_token')) {
+                window.location.replace('/');
+            }
+        };
+
+        async function initializeCandidateMode() {
+            // Hide all admin/navigation controls in candidate mode.
+            document.querySelectorAll('header button').forEach(button => button.classList.add('hidden'));
+            const brand = document.querySelector('header .cursor-pointer');
+            if (brand) {
+                brand.onclick = null;
+                brand.classList.remove('cursor-pointer');
+            }
+            document.getElementById('portal-admin').classList.add('hidden');
+            document.getElementById('view-job-selection').classList.add('hidden');
+            document.querySelectorAll('#view-checklist-form button[onclick="showJobSelectionView()"]')
+                .forEach(button => button.classList.add('hidden'));
+
+            try {
+                const response = await fetch(
+                    `/api/public/skill-checklists`,
+                    { headers: { 'Accept': 'application/json' }, cache: 'no-store' }
+                );
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || 'This checklist link is invalid or expired.');
+
+                const job = JOBS_DATABASE.find(item => item.id === result.jobId);
+                if (!job) throw new Error('The job attached to this checklist is unavailable.');
+
+                selectJobAndOpenForm(job.id);
+                document.getElementById('view-job-selection').classList.add('hidden');
+                document.querySelectorAll('#view-checklist-form button[onclick="showJobSelectionView()"]')
+                    .forEach(button => button.classList.add('hidden'));
+                document.getElementById('form-header-title').textContent = 'Candidate Skill Checklist';
+            } catch (error) {
+                document.getElementById('view-checklist-form').classList.add('hidden');
+                document.getElementById('view-job-selection').classList.remove('hidden');
+                document.getElementById('view-job-selection').innerHTML =
+                    '<div class="bg-white rounded-xl border p-8 text-center"><h2 class="text-xl font-bold text-red-700">Checklist link unavailable</h2><p class="mt-2 text-slate-600"></p></div>';
+                document.querySelector('#view-job-selection p').textContent =
+                    error.message || 'Please contact your recruiter for a new link.';
+            }
+        }
+
+        async function requestChecklistLink(jobId, sendEmail) {
+            const authToken = localStorage.getItem('ats_token');
+            if (!authToken) {
+                showToast('Please log in to the HealthRecruit admin first.', 'error');
+                return;
+            }
+
+            let email = '';
+            if (sendEmail) {
+                email = prompt('Enter the candidate email address:');
+                if (email === null) return;
+                email = email.trim();
+                if (!email) {
+                    showToast('Candidate email is required.', 'error');
+                    return;
+                }
+            }
+
+            try {
+                const response = await fetch('/api/skill-checklist-requests', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({ jobId, ...(sendEmail ? { email } : {}) }),
+                    cache: 'no-store'
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || 'Could not create checklist link.');
+
+                if (sendEmail) {
+                    showToast('Checklist request email sent successfully.', 'success');
+                } else {
+                    await navigator.clipboard.writeText(result.link);
+                    showToast('Secure checklist link copied. Expires in 7 days.', 'success');
+                }
+            } catch (error) {
+                showToast(error.message || 'Could not create checklist request.', 'error');
+            }
+        }
+
+        const CHECKLIST_API_BASE = '/api';
+
+        async function loadChecklistConfigs() {
+            try {
+                const response = await fetch(`${CHECKLIST_API_BASE}/skill-checklist-configs`, {
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store'
+                });
+                if (!response.ok) throw new Error('Could not load saved role skills.');
+                const payload = await response.json();
+                const rows = Array.isArray(payload) ? payload : (payload.configs || payload.rows || []);
+                rows.forEach(row => {
+                    const job = JOBS_DATABASE.find(item => item.id === row.jobId);
+                    if (job && Array.isArray(row.skills)) job.skills = [...row.skills];
+                });
+            } catch (error) {
+                console.warn('Using built-in checklist skills because saved configs could not be loaded:', error);
+            }
+        }
+
+        function populateSkillConfigRoles() {
+            const select = document.getElementById('skillConfigJob');
+            if (!select) return;
+            const previous = select.value;
+            select.replaceChildren();
+            JOBS_DATABASE.forEach(job => {
+                const option = document.createElement('option');
+                option.value = job.id;
+                option.textContent = job.title;
+                select.appendChild(option);
+            });
+            if (JOBS_DATABASE.some(job => job.id === previous)) select.value = previous;
+            loadSkillsIntoEditor();
+        }
+
+        function loadSkillsIntoEditor() {
+            const select = document.getElementById('skillConfigJob');
+            const textarea = document.getElementById('skillConfigText');
+            if (!select || !textarea) return;
+            const job = JOBS_DATABASE.find(item => item.id === select.value);
+            if (!job) return;
+            textarea.value = job.skills.join('\n');
+            document.getElementById('skillConfigMeta').textContent =
+                `${job.category} · ${job.skills.length} skill(s)`;
+        }
+
+        async function saveSkillsConfig() {
+            const token = localStorage.getItem('ats_token');
+            if (!token) {
+                showToast('Please log in to HealthRecruit with an administrator account.', 'error');
+                return;
+            }
+
+            const job = JOBS_DATABASE.find(item =>
+                item.id === document.getElementById('skillConfigJob').value
+            );
+            if (!job) {
+                showToast('Please select a role.', 'error');
+                return;
+            }
+
+            const skills = document.getElementById('skillConfigText').value
+                .split(/\r?\n/)
+                .map(skill => skill.trim())
+                .filter(Boolean);
+
+            try {
+                const response = await fetch(
+                    `${CHECKLIST_API_BASE}/skill-checklist-configs/${encodeURIComponent(job.id)}`,
+                    {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            jobId: job.id,
+                            jobTitle: job.title,
+                            category: job.category,
+                            skills
+                        }),
+                        cache: 'no-store'
+                    }
+                );
+                const result = await response.json().catch(() => ({}));
+                if (response.status === 401 || response.status === 403) {
+                    throw new Error('Admin access required. Please use an administrator account.');
+                }
+                if (!response.ok) throw new Error(result.error || 'Could not save role skills.');
+
+                job.skills = skills;
+                renderJobCatalog();
+                loadSkillsIntoEditor();
+                showToast(`Saved ${skills.length} skills for ${job.title}.`, 'success');
+            } catch (error) {
+                showToast(error.message || 'Could not save role skills.', 'error');
+            }
+        }
+
+        // RENDER LANDING PAGE CATALOG CARDS
+        function renderJobCatalog() {
+            const container = document.getElementById('job-cards-container');
+            const searchTxt = (document.getElementById('jobSearchInput')?.value || '').toLowerCase();
+
+            const filtered = JOBS_DATABASE.filter(job => {
+                const matchesCat = activeCategoryFilter === 'all' || job.category === activeCategoryFilter;
+                const matchesSearch = job.title.toLowerCase().includes(searchTxt) || job.skills.some(s => s.toLowerCase().includes(searchTxt));
+                return matchesCat && matchesSearch;
+            });
+
+            if(filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white p-8 rounded-xl border text-center text-slate-500">
+                        <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-300"></i>
+                        <p class="font-semibold">No job positions found matching your filter.</p>
+                        <p class="text-xs text-slate-400 mt-1">Try searching for different keywords or reset filters.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(job => `
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${job.category === 'nursing' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                                ${job.badge}
+                            </span>
+                            <span class="text-xs text-slate-400 font-medium">
+                                <i class="fa-regular fa-clock mr-1"></i>${job.time}
+                            </span>
+                        </div>
+                        <h3 class="font-bold text-slate-800 text-lg leading-snug">${job.title}</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">
+                            Assesses ${job.skills.length} core competencies including ${job.skills.slice(0, 3).join(', ')}, and more.
+                        </p>
+                    </div>
+                    
+                    <button onclick="selectJobAndOpenForm('${job.id}')" class="w-full py-2.5 px-4 bg-nova-700 hover:bg-nova-800 text-white text-xs font-bold rounded-lg transition flex items-center justify-center space-x-2 shadow">
+                        <span>Fill Checklist</span>
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                    ${!candidateToken && localStorage.getItem('ats_token') ? `
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="requestChecklistLink('${job.id}', false)" class="px-2 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            <i class="fa-solid fa-link mr-1"></i> Copy Link
+                        </button>
+                        <button onclick="requestChecklistLink('${job.id}', true)" class="px-2 py-2 border border-blue-200 rounded-lg text-xs font-semibold text-blue-800 hover:bg-blue-50">
+                            <i class="fa-solid fa-envelope mr-1"></i> Email Request
+                        </button>
+                    </div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function setCategoryFilter(cat) {
+            activeCategoryFilter = cat;
+            ['all', 'nursing', 'allied'].forEach(c => {
+                const btn = document.getElementById(`filter-${c}`);
+                if(btn) {
+                    if(c === cat) {
+                        btn.className = "px-4 py-2 rounded-lg text-xs font-semibold bg-nova-800 text-white shadow";
+                    } else {
+                        btn.className = "px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200";
+                    }
+                }
+            });
+            renderJobCatalog();
+        }
+
+        function filterJobs() {
+            renderJobCatalog();
+        }
+
+        // NAVIGATION SWITCHES
+        function showJobSelectionView() {
+            document.getElementById('view-job-selection').classList.remove('hidden');
+            document.getElementById('view-checklist-form').classList.add('hidden');
+            document.getElementById('portal-admin').classList.add('hidden');
+            
+            document.getElementById('tab-jobs-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-nova-700 text-white hover:bg-nova-600 transition";
+            document.getElementById('tab-admin-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectJobAndOpenForm(jobId) {
+            const job = JOBS_DATABASE.find(j => j.id === jobId);
+            if(!job) return;
+
+            currentSelectedJob = job;
+            document.getElementById('form-job-title-display').textContent = job.title;
+            document.getElementById('form-header-title').textContent = `${job.title} - Skill Assessment`;
+
+            renderSkillsFormTwoColumns(job.skills);
+
+            document.getElementById('view-job-selection').classList.add('hidden');
+            document.getElementById('view-checklist-form').classList.remove('hidden');
+            document.getElementById('portal-admin').classList.add('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // RENDER TWO COLUMNS WITH DIVIDER
+        function renderSkillsFormTwoColumns(skills) {
+            currentRatings = {};
+            const container = document.getElementById('skills-two-column-wrapper');
+            const competencies = skills
+                .map((name, originalIndex) => ({ name, originalIndex }))
+                .filter(item => !item.name.startsWith('## '));
+            const midIndex = Math.ceil(competencies.length / 2);
+            const columns = [competencies.slice(0, midIndex), competencies.slice(midIndex)];
+            const sectionAt = [];
+            let activeSection = 'Skills';
+            skills.forEach((name, index) => {
+                if (name.startsWith('## ')) activeSection = name.slice(3).trim() || 'Skills';
+                sectionAt[index] = activeSection;
+            });
+
+            let html = `<div class="skills-grid-two-col bg-slate-50 p-4 sm:p-6 rounded-xl border border-slate-200" style="display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:1rem;width:100%;min-width:0;box-sizing:border-box;">`;
+            columns.forEach((column, colIndex) => {
+                html += `<div class="space-y-4 min-w-0 ${colIndex === 1 ? 'md:border-l md:pl-5 border-slate-300' : ''}">`;
+                let previousSection = '';
+                column.forEach(item => {
+                    const originalPosition = item.originalIndex;
+                    const section = sectionAt[originalPosition] || 'Skills';
+                    if (section !== previousSection) {
+                        html += `<h3 class="text-sm font-bold uppercase tracking-wide text-slate-700 border-b border-slate-300 pb-2 pt-3">${section || 'Skills'}</h3>`;
+                        previousSection = section;
+                    }
+                    currentRatings[originalPosition] = 0;
+                    html += renderSingleSkillCard(item.name, originalPosition);
+                });
+                html += `</div>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function renderSingleSkillCard(skillName, index) {
+            return `
+                <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-sm space-y-2">
+                    <div class="flex items-start justify-between">
+                        <span class="text-xs font-semibold text-slate-800 leading-tight">${skillName}</span>
+                        <span id="rating-text-${index}" class="text-[10px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Unrated</span>
+                    </div>
+                    <div class="flex items-center space-x-1 star-rating" id="stars-container-${index}">
+                        ${[1, 2, 3, 4, 5].map(star => `
+                            <button type="button" onclick="setRating(${index}, ${star})" class="text-slate-300 hover:text-amber-400 text-base focus:outline-none transition-colors">
+                                <i class="fa-solid fa-star" id="star-${index}-${star}"></i>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function setRating(skillIndex, stars) {
+            currentRatings[skillIndex] = stars;
+            const textBadge = document.getElementById(`rating-text-${skillIndex}`);
+            if(textBadge) {
+                textBadge.textContent = RATING_TEXT[stars];
+                textBadge.className = "text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200";
+            }
+
+            for(let i = 1; i <= 5; i++) {
+                const starEl = document.getElementById(`star-${skillIndex}-${i}`);
+                if(starEl) {
+                    starEl.className = i <= stars ? "fa-solid fa-star text-amber-400" : "fa-solid fa-star text-slate-300";
+                }
+            }
+        }
+
+        // Open the native calendar when any part of the visible date field is clicked.
+        function openUsDatePicker(fieldId) {
+            const picker = document.getElementById(fieldId);
+            if (!picker) return;
+            if (typeof picker.showPicker === 'function') {
+                try { picker.showPicker(); return; } catch (error) {}
+            }
+            picker.focus();
+            picker.click();
+        }
+
+        // Keep the native calendar picker, but show selected dates in fixed US MM/DD/YYYY format.
+        function syncUsDateDisplay(fieldId) {
+            const picker = document.getElementById(fieldId);
+            const display = document.getElementById(fieldId + '_display');
+            if (!picker || !display) return;
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(picker.value || '');
+            display.value = m ? `${m[2]}/${m[3]}/${m[1]}` : '';
+        }
+
+        // Display reference month picker values in fixed MM/YYYY format.
+        function syncUsMonthDisplay(fieldId) {
+            const picker = document.getElementById(fieldId);
+            const display = document.getElementById(fieldId + '_display');
+            if (!picker || !display) return;
+            const m = /^(\d{4})-(\d{2})$/.exec(picker.value || '');
+            display.value = m ? `${m[2]}/${m[1]}` : '';
+        }
+
+        // Native date/month inputs provide browser calendar pickers and ISO values.
+        function parseUsDate(value) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((value || '').trim());
+            if (!m) return null;
+            const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+            const d = new Date(year, month - 1, day);
+            if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+            return `${m[1]}-${m[2]}-${m[3]}`;
+        }
+
+        function parseUsMonth(value) {
+            const m = /^(\d{4})-(\d{2})$/.exec((value || '').trim());
+            if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return null;
+            return `${m[1]}-${m[2]}`;
+        }
+
+        function formatUsDate(value) {
+            if (!value) return 'N/A';
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+            if (m) return `${m[2]}/${m[3]}/${m[1]}`;
+            const month = /^(\d{4})-(\d{2})$/.exec(String(value));
+            if (month) return `${month[2]}/${month[1]}`;
+            const d = new Date(value);
+            return Number.isNaN(d.getTime()) ? String(value) :
+                `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}/${String(d.getFullYear())}`;
+        }
+
+        function formatUsDateTime(value) {
+            if (!value) return 'N/A';
+            const d = new Date(value);
+            if (Number.isNaN(d.getTime())) return String(value);
+            const localDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            return `${formatUsDate(localDate)} ${d.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'})}`;
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            if(!currentSelectedJob) {
+                showToast("No job position selected. Please select a position.", "error");
+                return;
+            }
+
+            const unrated = Object.values(currentRatings).filter(r => r === 0);
+            if(unrated.length > 0) {
+                showToast(`Please rate all skills before submitting (${unrated.length} unrated)`, "error");
+                return;
+            }
+
+            const dobIso = parseUsDate(document.getElementById('cand_dob').value);
+            const submissionDateIso = parseUsDate(document.getElementById('cand_date').value);
+            const ref1FromValue = document.getElementById('ref1_from').value.trim();
+            const ref1ToValue = document.getElementById('ref1_to').value.trim();
+            const ref2FromValue = document.getElementById('ref2_from').value.trim();
+            const ref2ToValue = document.getElementById('ref2_to').value.trim();
+            const ref1FromIso = ref1FromValue ? parseUsMonth(ref1FromValue) : null;
+            const ref1ToIso = ref1ToValue ? parseUsMonth(ref1ToValue) : null;
+            const ref2FromIso = ref2FromValue ? parseUsMonth(ref2FromValue) : null;
+            const ref2ToIso = ref2ToValue ? parseUsMonth(ref2ToValue) : null;
+
+            if (!dobIso || !submissionDateIso) {
+                showToast('Enter valid dates in MM/DD/YYYY format.', 'error');
+                return;
+            }
+            if ((ref1FromValue && !ref1FromIso) || (ref1ToValue && !ref1ToIso) ||
+                (ref2FromValue && !ref2FromIso) || (ref2ToValue && !ref2ToIso)) {
+                showToast('Enter reference months in MM/YYYY format, or leave them blank.', 'error');
+                return;
+            }
+
+            const submissionData = {
+                id: 'SUB-' + Date.now(),
+                candidate: {
+                    fullName: document.getElementById('cand_fullname').value,
+                    dateOfBirth: dobIso,
+                    email: document.getElementById('cand_email').value,
+                    phone: document.getElementById('cand_phone').value,
+                    emergencyContactNumber: document.getElementById('cand_emergency_phone').value.trim(),
+                    address: document.getElementById('cand_address').value,
+                    ssn: document.getElementById('cand_ssn').value
+                },
+                job: {
+                    id: currentSelectedJob.id,
+                    title: currentSelectedJob.title,
+                    badge: currentSelectedJob.badge
+                },
+                ratings: (() => {
+                    let section = 'Skills';
+                    return currentSelectedJob.skills.map((skill, idx) => {
+                        if (skill.startsWith('## ')) {
+                            section = skill.slice(3).trim() || 'Skills';
+                            return null;
+                        }
+                        return {
+                            skill,
+                            section,
+                            score: currentRatings[idx] || 0,
+                            scoreLabel: RATING_TEXT[currentRatings[idx] || 1]
+                        };
+                    }).filter(Boolean);
+                })(),
+                references: [
+                    {
+                        name: document.getElementById('ref1_name').value,
+                        facility: document.getElementById('ref1_facility').value,
+                        title: document.getElementById('ref1_title').value,
+                        phone: document.getElementById('ref1_phone').value,
+                        fromDate: ref1FromIso,
+                        toDate: ref1ToIso
+                    },
+                    {
+                        name: document.getElementById('ref2_name').value,
+                        facility: document.getElementById('ref2_facility').value,
+                        title: document.getElementById('ref2_title').value,
+                        phone: document.getElementById('ref2_phone').value,
+                        fromDate: ref2FromIso,
+                        toDate: ref2ToIso
+                    }
+                ],
+                attestation: {
+                    signedBy: document.getElementById('cand_signature').value,
+                    date: submissionDateIso
+                },
+                submittedAt: new Date().toISOString()
+            };
+
+            try {
+                if (publicMode) {
+                    const response = await fetch(
+                        `/api/public/skill-checklists/${encodeURIComponent(candidateToken)}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ submissionData }),
+                            cache: 'no-store'
+                        }
+                    );
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(result.error || 'Checklist could not be saved.');
+
+                    document.getElementById('skillsForm').querySelectorAll('input, button, textarea, select')
+                        .forEach(element => element.disabled = true);
+                    showToast('Checklist submitted successfully. You may close this page.', 'success');
+                    const success = document.createElement('div');
+                    success.className = 'm-4 p-4 rounded-lg border border-green-200 bg-green-50 text-green-900 font-semibold';
+                    success.textContent = 'Your checklist has been submitted successfully. You may close this page.';
+                    document.getElementById('view-checklist-form').prepend(success);
+                    return;
+                }
+
+                const token = localStorage.getItem("ats_token");
+                if (!token) {
+                    showToast("Please log in to HealthRecruit Admin first.", "error");
+                    return;
+                }
+                const response = await fetch("/api/skill-checklists", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ submissionData })
+                });
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.error || "Submission could not be saved");
+                }
+                const saved = await response.json();
+                submissionData.id = saved.id;
+                currentSubmissions.unshift(submissionData);
+                renderAdminTable();
+                showToast("Checklist saved securely in HealthRecruit.", "success");
+                openReviewPdfModal(submissionData);
+            } catch (error) {
+                showToast(error.message || "Could not save checklist. Please try again.", "error");
+            }
+        }
+
+        function openReviewPdfModal(subData) {
+            activeReviewSubmission = subData;
+            const container = document.getElementById('printable-pdf-content');
+
+            // Split saved ratings by item count so legacy submissions
+            // with a single section still render both columns.
+            const ratings = Array.isArray(subData.ratings) ? subData.ratings : [];
+            const splitAt = Math.ceil(ratings.length / 2);
+            const leftRatings = ratings.slice(0, splitAt);
+            const rightRatings = ratings.slice(splitAt);
+
+            console.info(
+                '[Checklist Preview] saved:', ratings.length,
+                '| left:', leftRatings.length,
+                '| right:', rightRatings.length
+            );
+
+            if (leftRatings.length + rightRatings.length !== ratings.length) {
+                throw new Error("Checklist ratings could not be split correctly.");
+            }
+
+            let html = `
+                <!-- PDF HEADER -->
+                <div class="border-b-2 border-nova-800 pb-4 flex justify-between items-start">
+                    <div>
+                        
+                        <p class="text-xs text-slate-500 font-medium">Healthcare Clinical Skill Assessment Record</p>
+                    </div>
+                    <div class="pdf-header-meta text-right text-[11px] text-slate-500">
+                        <p class="font-bold text-slate-700">Ref ID: <span class="text-nova-700">${subData.id}</span></p>
+                        <p>Date: ${formatUsDateTime(subData.submittedAt)}</p>
+                    </div>
+                </div>
+
+                <!-- CANDIDATE INFO -->
+                <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                    <h3 class="font-bold text-nova-800 uppercase text-[10px] tracking-wider mb-2 border-b pb-1">1. Candidate Information</h3>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div><strong class="text-slate-600">Full Name:</strong> ${subData.candidate.fullName}</div>
+                        <div><strong class="text-slate-600">Date of Birth:</strong> ${formatUsDate(subData.candidate.dateOfBirth)}</div>
+                        <div><strong class="text-slate-600">Email:</strong> ${subData.candidate.email}</div>
+                        <div><strong class="text-slate-600">Phone:</strong> ${subData.candidate.phone}</div>
+                        <div><strong class="text-slate-600">Emergency Contact:</strong> ${subData.candidate.emergencyContactNumber || 'N/A'}</div>
+                        <div class="col-span-2"><strong class="text-slate-600">Address:</strong> ${subData.candidate.address}</div>
+                        <div><strong class="text-slate-600">Last 4 SSN:</strong> ***-**-${subData.candidate.ssn}</div>
+                        <div class="col-span-3 pt-1 border-t text-nova-800 font-semibold">
+                            Specialty Evaluated: ${subData.job.title} (${subData.job.badge})
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TWO COLUMN SKILL SCORES -->
+                <div>
+                    <h3 class="font-bold text-nova-800 uppercase text-[10px] tracking-wider mb-2 border-b pb-1">
+                        2. Itemized Skill Assessment Scorecard
+                    </h3>
+                    <div class="grid grid-cols-2 gap-4 border border-slate-200 rounded p-3 bg-white">
+                        <div class="space-y-2">
+                            ${renderPdfSkillColumn(leftRatings)}
+                        </div>
+                        <div class="space-y-2 md:border-l md:pl-4 border-slate-300">
+                            ${renderPdfSkillColumn(rightRatings)}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUPERVISORY REFERENCES & DATES -->
+                <div>
+                    <h3 class="font-bold text-nova-800 uppercase text-[10px] tracking-wider mb-2 border-b pb-1">
+                        3. Supervisory References & Duration Worked (Optional)
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        ${subData.references.map((ref, idx) => `
+                            <div class="p-2 border rounded bg-slate-50 text-[11px] space-y-1">
+                                <p class="font-bold text-nova-900 border-b pb-0.5">Reference ${idx + 1}: ${ref.name}</p>
+                                <p><strong class="text-slate-600">Facility:</strong> ${ref.facility}</p>
+                                <p><strong class="text-slate-600">Role:</strong> ${ref.title} | <strong class="text-slate-600">Phone:</strong> ${ref.phone}</p>
+                                <p class="bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded text-amber-900 font-medium mt-1">
+                                    <i class="fa-regular fa-calendar-days mr-1"></i><strong>Duration:</strong> From <span>${formatUsDate(ref.fromDate)}</span> to <span>${formatUsDate(ref.toDate)}</span>
+                                </p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- SIGNATURE -->
+                <div class="border-t pt-3 flex justify-between items-end text-[11px]">
+                    <div>
+                        <p class="text-slate-500 italic">Digitally signed attestation.</p>
+                        <p class="font-semibold text-slate-800 mt-1">Signed by: <span class="font-serif italic text-base text-nova-900 font-bold border-b border-slate-400 px-2">${subData.attestation.signedBy}</span></p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold text-slate-700">Date: ${formatUsDate(subData.attestation.date)}</p>
+                        <p class="text-[10px] text-emerald-600 font-bold mt-1"><i class="fa-solid fa-circle-check mr-1"></i> Dispatched to HR</p>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+            document.getElementById('reviewPdfModal').classList.remove('hidden');
+        }
+
+        function renderPdfSkillColumn(items) {
+            let previousSection = null;
+
+            const job = JOBS_DATABASE.find(j => String(j.id) === String(activeReviewSubmission?.job?.id));
+            const sectionBySkill = new Map();
+
+            if (job && Array.isArray(job.skills)) {
+                let activeSection = 'Skills';
+                job.skills.forEach(skill => {
+                    if (skill.startsWith('## ')) {
+                        activeSection = skill.slice(3).trim() || 'Skills';
+                    } else {
+                        sectionBySkill.set(skill, activeSection);
+                    }
+                });
+            }
+
+            return items.map((item, index) => {
+                const section = item.section || item.category || item.group ||
+                    item.skillCategory || sectionBySkill.get(item.skill) || 'Skills';
+
+                const heading = section !== previousSection
+                    ? `<h4 class="skill-section-heading font-bold text-slate-700 text-[10px] uppercase tracking-wide border-b border-slate-300 pt-2 pb-1">${section}</h4>`
+                    : '';
+
+                previousSection = section;
+                return heading + renderPdfSkillRow(item, index + 1);
+            }).join('');
+        }
+
+        function renderPdfSkillRow(item, index) {
+            let starsHtml = '';
+            for(let s = 1; s <= 5; s++) {
+                starsHtml += s <= item.score ? `<i class="fa-solid fa-star text-amber-500 text-[10px]"></i>` : `<i class="fa-solid fa-star text-slate-200 text-[10px]"></i>`;
+            }
+
+            return `
+                <div class="flex items-center justify-between p-1.5 rounded bg-slate-50 border border-slate-100 text-[11px]">
+                    <span class="font-medium text-slate-700 pr-2">${item.skill}</span>
+                    <div class="text-right flex-shrink-0">
+                        <div class="pdf-rating-stars flex items-center justify-end space-x-0.5 mb-0.5">${starsHtml}</div>
+                        <span class="text-[9px] font-bold text-nova-800 bg-white px-1 border rounded">${item.score} / 5</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewPdfModal').classList.add('hidden');
+        }
+
+        async function downloadCurrentModalPdf() {
+            if (!activeReviewSubmission) return;
+
+            const element = document.getElementById('printable-pdf-content');
+            const button = document.querySelector('#reviewPdfModal button[onclick="downloadCurrentModalPdf()"]');
+
+            if (!element || typeof html2pdf === 'undefined') {
+                showToast("PDF generator is unavailable. Please refresh and try again.", "error");
+                return;
+            }
+
+            const oldButtonText = button ? button.innerHTML : "";
+            let host = null;
+
+            try {
+                if (button) {
+                    button.disabled = true;
+                    button.textContent = "Preparing PDF...";
+                }
+
+                if (!element.textContent.trim()) {
+                    throw new Error("Checklist report is empty. Reopen the review and retry.");
+                }
+
+                // Keep the established A4 capture viewport; let html2pdf fit it to the printable page.
+                const pdfCaptureWidth = 794;
+                host = document.createElement("div");
+                host.style.cssText = "position:fixed;left:0;top:0;width:794px;min-width:794px;max-width:794px;background:#fff;z-index:-1;pointer-events:none;overflow:visible;opacity:0;";
+
+                const clone = element.cloneNode(true);
+                clone.removeAttribute("id");
+                clone.style.cssText += ";display:block!important;position:static!important;width:794px!important;min-width:794px!important;max-width:794px!important;margin:0!important;transform:none!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;flex:none!important;box-sizing:border-box!important;background:#fff!important;color:#1e293b!important;padding:20px 68px 20px 20px!important;";
+                clone.querySelectorAll(":scope > *").forEach(node => {
+                    node.style.setProperty("width", "100%", "important");
+                    node.style.setProperty("max-width", "100%", "important");
+                    node.style.setProperty("box-sizing", "border-box", "important");
+                });
+
+                clone.querySelectorAll(".no-print,button").forEach(node => node.remove());
+
+                const pdfStyle = document.createElement("style");
+                pdfStyle.textContent = `
+                    *, *::before, *::after {
+                        box-sizing: border-box !important;
+                    }
+                    .grid.grid-cols-2.gap-4 {
+                        display: grid !important;
+                        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+                        column-gap: 16px !important;
+                        width: 100% !important;
+                        min-width: 0 !important;
+                        max-width: 100% !important;
+                        overflow: visible !important;
+                    }
+                    .grid.grid-cols-2.gap-4 > div {
+                        display: block !important;
+                        width: auto !important;
+                        min-width: 0 !important;
+                        max-width: 100% !important;
+                        overflow: visible !important;
+                        overflow-wrap: anywhere !important;
+                    }
+                    .grid.grid-cols-2.gap-4 > div + div {
+                        border-left: 1px solid #cbd5e1 !important;
+                        padding-left: 12px !important;
+                    }
+                    .pdf-header-meta {
+                        flex: 0 0 auto !important;
+                        white-space: nowrap !important;
+                        min-width: max-content !important;
+                    }
+                    .pdf-rating-stars {
+                        display: flex !important;
+                        flex: 0 0 auto !important;
+                        flex-wrap: nowrap !important;
+                        width: max-content !important;
+                        min-width: max-content !important;
+                        white-space: nowrap !important;
+                        gap: 2px !important;
+                    }
+                    .pdf-rating-stars i {
+                        display: inline-block !important;
+                        flex: 0 0 10px !important;
+                        width: 10px !important;
+                    }
+                    .flex.items-center.justify-between {
+                        gap: 4px !important;
+                        min-width: 0 !important;
+                    }
+                    .flex.items-center.justify-between > span {
+                        flex: 1 1 auto !important;
+                        min-width: 0 !important;
+                        overflow-wrap: break-word !important;
+                        word-break: normal !important;
+                    }
+                    .flex.items-center.justify-between > .flex-shrink-0 {
+                        flex: 0 0 auto !important;
+                        width: auto !important;
+                        max-width: none !important;
+                    }
+                    table {
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        table-layout: fixed !important;
+                        border-collapse: collapse !important;
+                    }
+                    th, td {
+                        overflow-wrap: anywhere !important;
+                        word-break: normal !important;
+                        white-space: normal !important;
+                    }
+                    img, svg {
+                        max-width: 100% !important;
+                        height: auto;
+                    }
+                    .flex { min-width: 0 !important; }
+                    .overflow-x-auto, .overflow-auto {
+                        overflow: visible !important;
+                    }
+                    .skill-divider {
+                        break-inside: avoid;
+                    }
+                    h1, h2, h3, h4 {
+                        break-after: avoid;
+                    }
+                `;
+                clone.prepend(pdfStyle);
+                host.appendChild(clone);
+                document.body.appendChild(host);
+
+                await new Promise(resolve => requestAnimationFrame(() =>
+                    requestAnimationFrame(resolve)
+                ));
+
+                if (clone.getBoundingClientRect().height < 20) {
+                    throw new Error("Checklist report did not render. Reopen the review and retry.");
+                }
+
+                const filename = `Checklist_${(activeReviewSubmission.candidate.fullName || "Candidate").replace(/[^a-z0-9_-]+/gi, "_")}.pdf`;
+
+                await html2pdf().set({
+                    margin: [8, 4, 8, 14], // html2pdf order [top, left, bottom, right]: restore the previously accepted alignment.
+                    filename,
+                    image: { type: "jpeg", quality: 0.96 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: "#ffffff",
+                        scrollX: 0,
+                        scrollY: 0,
+                        windowWidth: Math.max(document.documentElement.clientWidth, 794)
+                    },
+                    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+                    pagebreak: { mode: [] }
+                }).from(clone).save();
+
+                showToast("Checklist PDF downloaded.", "success");
+            } catch (error) {
+                console.error("Checklist PDF download failed:", error);
+                showToast(error.message || "PDF download failed. Please try again.", "error");
+            } finally {
+                if (host && host.parentNode) host.parentNode.removeChild(host);
+                if (button) {
+                    button.disabled = false;
+                    button.innerHTML = oldButtonText;
+                }
+            }
+        }
+
+        function isSuperAdmin() {
+            return window.canDeleteChecklistSubmissions === true;
+        }
+
+        async function deleteChecklistSubmission(id) {
+            if (!isSuperAdmin()) {
+                showToast('Only the super admin can delete checklist submissions.', 'error');
+                return;
+            }
+
+            if (!confirm('Permanently delete this submitted checklist? This cannot be undone.')) {
+                return;
+            }
+
+            const token = localStorage.getItem('ats_token');
+            try {
+                const response = await fetch(
+                    `/api/skill-checklists/${encodeURIComponent(id)}`,
+                    {
+                        method: 'DELETE',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Accept': 'application/json'
+                        },
+                        cache: 'no-store'
+                    }
+                );
+
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(result.error || 'Could not delete checklist submission.');
+                }
+
+                currentSubmissions = currentSubmissions.filter(sub => String(sub.id) !== String(id));
+                renderAdminTable();
+                showToast('Checklist submission deleted.', 'success');
+            } catch (error) {
+                showToast(error.message || 'Could not delete checklist submission.', 'error');
+            }
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-submissions-tbody');
+            if(currentSubmissions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">No submissions recorded yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = currentSubmissions.map((sub) => `
+                <tr class="hover:bg-slate-50 border-b">
+                    <td class="p-3 font-semibold text-slate-800">
+                        ${sub.candidate.fullName}
+                        <div class="text-xs text-slate-400 font-normal">${sub.candidate.email}</div>
+                    </td>
+                    <td class="p-3">
+                        <span class="bg-nova-50 text-nova-800 px-2 py-0.5 rounded text-xs border border-nova-200 font-medium">
+                            ${sub.job.title}
+                        </span>
+                    </td>
+                    <td class="p-3 text-xs text-slate-500">${formatUsDateTime(sub.submittedAt)}</td>
+                    <td class="p-3 text-xs text-slate-600">
+                        <div>Ref 1: ${formatUsDate(sub.references[0]?.fromDate)} - ${formatUsDate(sub.references[0]?.toDate)}</div>
+                        <div>Ref 2: ${formatUsDate(sub.references[1]?.fromDate)} - ${formatUsDate(sub.references[1]?.toDate)}</div>
+                    </td>
+                    <td class="p-3 text-right">
+                        <button onclick='openReviewPdfModal(${JSON.stringify(sub)})' class="px-2.5 py-1 bg-nova-600 hover:bg-nova-700 text-white rounded text-xs font-semibold">
+                            <i class="fa-solid fa-eye mr-1"></i> Review Full Checklist
+                        </button>
+                        ${isSuperAdmin() && sub.id != null ? `
+                            <button onclick="deleteChecklistSubmission(${Number(sub.id)})" class="ml-1 px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-semibold">
+                                <i class="fa-solid fa-trash mr-1"></i> Delete
+                            </button>
+                        ` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openAdminModal() {
+            document.getElementById('adminModal').classList.remove('hidden');
+            document.getElementById('adminPinInput').value = '';
+            document.getElementById('adminPinInput').focus();
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.add('hidden');
+        }
+
+        async function verifyAdminPin() {
+            const token = localStorage.getItem('ats_token');
+            if (!token) {
+                showToast("Please log in with an admin account first.", "error");
+                return;
+            }
+
+            try {
+                window.canDeleteChecklistSubmissions = false;
+                const permissionResponse = await fetch(
+                    '/api/skill-checklists/permissions',
+                    {
+                        headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+                        cache: 'no-store'
+                    }
+                );
+                if (!permissionResponse.ok) throw new Error("Could not verify checklist permissions.");
+                const permission = await permissionResponse.json();
+                window.canDeleteChecklistSubmissions = permission.canDelete === true;
+
+                const response = await fetch(
+                    '/api/skill-checklists',
+                    {
+                        headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+                        cache: 'no-store'
+                    }
+                );
+
+                if (response.status === 401 || response.status === 403) {
+                    showToast("Admin access required. Recruiters cannot view submissions.", "error");
+                    return;
+                }
+                if (!response.ok) throw new Error("Could not load checklist submissions.");
+
+                const rows = await response.json();
+                const details = await Promise.all(rows.map(async row => {
+                    const detailResponse = await fetch(
+                        `/api/skill-checklists/${encodeURIComponent(row.id)}`,
+                        {
+                            headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' },
+                            cache: 'no-store'
+                        }
+                    );
+                    if (!detailResponse.ok) throw new Error("Could not load a checklist submission.");
+                    const saved = await detailResponse.json();
+                    const data = saved.submissionData || {};
+                    return {
+                        ...data,
+                        id: saved.id,
+                        submittedAt: saved.submittedAt || data.submittedAt || row.submittedAt
+                    };
+                }));
+
+                currentSubmissions = details;
+                renderAdminTable();
+                closeAdminModal();
+                document.getElementById('view-job-selection').classList.add('hidden');
+                document.getElementById('view-checklist-form').classList.add('hidden');
+                document.getElementById('portal-admin').classList.remove('hidden');
+                populateSkillConfigRoles();
+                document.getElementById('tab-admin-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-nova-700 text-white hover:bg-nova-600 transition";
+                document.getElementById('tab-jobs-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+                showToast(`Loaded ${details.length} saved checklist(s).`, "success");
+            } catch (error) {
+                showToast(error.message || "Could not load saved checklists.", "error");
+            }
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-lg shadow-xl text-sm font-medium flex items-center space-x-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function exportAllSubmissions() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentSubmissions, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `NovaCare_Submissions_${Date.now()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+
+    </script>
+</body>
+</html>
