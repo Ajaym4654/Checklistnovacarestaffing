@@ -89,6 +89,10 @@
         #admin-sidebar .admin-nav-btn:hover { background:#f1f5f9; color:#075985; }
         #admin-sidebar .admin-nav-btn.active { background:#e0f2fe; color:#075985; }
         #admin-main-content { min-width:0; }
+        #profile-menu-toggle { display:flex; align-items:center; gap:.55rem; padding:.45rem .7rem; border-radius:.65rem; background:#fff; color:#334155; border:1px solid #e2e8f0; font-size:.82rem; font-weight:600; }
+        #profile-menu-toggle:hover { background:#f8fafc; }
+        #admin-sidebar { min-height:calc(100vh - 7rem); }
+        @media(max-width:900px){#admin-sidebar{min-height:0}}
         .admin-view { display:none; }
         .admin-view.active { display:block; }
         .admin-view.hidden { display:none !important; }
@@ -405,7 +409,7 @@
         <!-- 3. ADMIN PANEL PORTAL -->
         <div id="portal-admin" class="hidden">
             <aside id="admin-sidebar" class="no-print">
-                <div class="px-2 pb-3 mb-2 border-b border-slate-100"><div class="font-bold text-slate-800">Nova Cares</div><div class="text-xs text-slate-500 mt-1">Administration</div></div>
+                <div class="px-2 pb-4 mb-3 border-b border-slate-100 text-center"><img src="https://novacarestaffing.com/wp-content/uploads/2026/07/Group-624-2048x367.png" alt="Nova Cares Staffing LLC" class="w-full max-w-[210px] mx-auto mb-3 object-contain"><div class="font-bold text-slate-800 text-left">Nova Cares</div><div class="text-xs text-slate-500 mt-1 text-left">Administration</div></div>
                 <nav aria-label="Admin navigation">
                     <button type="button" class="admin-nav-btn active" data-admin-view="dashboard" onclick="showAdminSection('dashboard')"><i class="fa-solid fa-chart-pie w-4"></i> Dashboard</button>
                     <button type="button" class="admin-nav-btn" data-admin-view="submissions" onclick="showAdminSection('submissions')"><i class="fa-solid fa-clipboard-check w-4"></i> Submitted Checklists</button>
@@ -474,12 +478,13 @@
                 <section id="admin-section-users" class="admin-view">
             <div id="account-management" class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8 hidden">
                 <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">User Account Management</h2><p class="text-sm text-slate-500 mt-1">Create and manage portal access according to your role.</p></div><button type="button" onclick="loadManagedUsers()" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
-                <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-                    <div><label class="block text-xs font-semibold mb-1" for="new-username">Username</label><input id="new-username" required minlength="3" maxlength="40" class="w-full border rounded-lg p-2.5 text-sm"></div>
-                    <div><label class="block text-xs font-semibold mb-1" for="new-email">Email (optional)</label><input id="new-email" type="email" class="w-full border rounded-lg p-2.5 text-sm"></div>
-                    <div><label class="block text-xs font-semibold mb-1" for="new-password">Password</label><input id="new-password" type="text" required minlength="10" class="w-full border rounded-lg p-2.5 text-sm"></div>
-                    <div><label class="block text-xs font-semibold mb-1" for="new-role">Role</label><select id="new-role" class="w-full border rounded-lg p-2.5 text-sm"></select></div>
-                    <button class="px-4 py-2.5 rounded-lg bg-nova-700 text-white text-sm font-semibold" type="submit">Create Account</button>
+                <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
+                    <div><label class="block text-xs font-semibold mb-1" for="new-name">Full Name</label><input id="new-name" required maxlength="100" class="w-full border rounded-lg p-2.5 text-sm" placeholder="Full name"></div>
+                    <div><label class="block text-xs font-semibold mb-1" for="new-email">Email Address</label><input id="new-email" type="email" required class="w-full border rounded-lg p-2.5 text-sm" placeholder="name@example.com"></div>
+                    <div><label class="block text-xs font-semibold mb-1" for="new-password">Password</label><input id="new-password" type="text" required minlength="10" class="w-full border rounded-lg p-2.5 text-sm" placeholder="Minimum 10 characters"></div>
+                    <div><label class="block text-xs font-semibold mb-1" for="new-designation">Designation</label><input id="new-designation" maxlength="100" class="w-full border rounded-lg p-2.5 text-sm" placeholder="e.g. Sr. Healthcare Recruiter"></div>
+                    <div><label class="block text-xs font-semibold mb-1" for="new-role">Account Role</label><select id="new-role" required class="w-full border rounded-lg p-2.5 text-sm"></select></div>
+                    <button class="xl:col-span-5 px-4 py-2.5 rounded-lg bg-nova-700 text-white text-sm font-semibold justify-self-start" type="submit"><i class="fa-solid fa-user-plus mr-1"></i> Create Account</button>
                 </form>
                 <div id="managed-users" class="mt-5 overflow-x-auto text-sm"></div>
             </div>
@@ -522,6 +527,9 @@
         </div>
 
     </main>
+
+    <div id="profile-menu" class="hidden absolute right-4 top-14 z-[60] w-64 bg-white rounded-xl shadow-xl border border-slate-200 p-3 text-slate-700 no-print"><div class="px-2 py-2 border-b border-slate-100 mb-2"><div id="profile-menu-name" class="font-semibold text-sm">Account</div><div id="profile-menu-meta" class="text-xs text-slate-500 mt-1"></div></div><button type="button" onclick="openOwnPasswordModal()" class="w-full text-left px-3 py-2 rounded-lg text-sm hover:bg-slate-50"><i class="fa-solid fa-key w-5"></i> Change Password</button><button type="button" onclick="signOutCurrentUser()" class="w-full text-left px-3 py-2 rounded-lg text-sm text-rose-700 hover:bg-rose-50"><i class="fa-solid fa-right-from-bracket w-5"></i> Logout</button></div>
+    <div id="own-password-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4 no-print"><div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4"><div><h3 class="text-lg font-bold text-slate-800">Change Password</h3><p class="text-sm text-slate-500">Update your own portal password.</p></div><form id="own-password-form" class="space-y-3"><div><label class="block text-xs font-semibold mb-1">Current Password</label><input id="own-current-password" type="password" required autocomplete="current-password" class="w-full border rounded-lg p-2.5 text-sm"></div><div><label class="block text-xs font-semibold mb-1">New Password</label><input id="own-new-password" type="password" required minlength="10" autocomplete="new-password" class="w-full border rounded-lg p-2.5 text-sm"></div><div><label class="block text-xs font-semibold mb-1">Confirm New Password</label><input id="own-confirm-password" type="password" required minlength="10" autocomplete="new-password" class="w-full border rounded-lg p-2.5 text-sm"></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeOwnPasswordModal()" class="px-4 py-2 rounded-lg border text-sm">Cancel</button><button type="submit" class="px-4 py-2 rounded-lg bg-nova-700 text-white text-sm font-semibold">Update Password</button></div></form></div></div>
 
     <!-- ADMIN LOGIN PIN MODAL -->
     <div id="adminModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -591,10 +599,11 @@
     </div>
 
     <!-- FOOTER -->
-    <footer class="bg-slate-900 text-slate-400 text-xs py-6 border-t border-slate-800 no-print mt-auto">
-        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
-            <p>© 2026 Nova Cares Staffing.</p>
-            <p class="text-slate-500">Auto-dispatches completed scorecards to Nova Cares Staffing</span></p>
+    <footer class="bg-white text-slate-500 text-xs py-7 border-t border-slate-200 no-print mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-3">
+            <img src="https://novacarestaffing.com/wp-content/uploads/2026/07/Group-624-2048x367.png" alt="Nova Cares Staffing LLC" class="w-52 max-w-full mx-auto object-contain">
+            <p>All rights reserved © 2026. Nova Cares Staffing LLC.</p>
+            <p class="text-slate-500">Made with <span class="text-rose-500">❤️</span> by <a id="ajay-portfolio-link" href="#" target="_blank" rel="noopener noreferrer" class="font-semibold text-nova-700 hover:underline">Ajay</a></p>
         </div>
     </footer>
 
@@ -1201,7 +1210,7 @@
                     window.novaCurrentUser=await me.json();
                     document.getElementById('tab-admin-btn')?.classList.toggle('hidden',window.novaCurrentUser.role==='recruiter');
                     const header=document.querySelector('header');
-                    if(header){const logout=document.createElement('button');logout.type='button';logout.className='px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-white';logout.textContent='Sign out';logout.onclick=()=>{logClientActivity('User signed out','Manual sign out');localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');location.href='/'};header.appendChild(logout);}
+                    if(header){const holder=document.createElement('div');holder.className='relative';holder.innerHTML='<button id="profile-menu-toggle" type="button" onclick="openProfileMenu()"><span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-nova-100 text-nova-800"><i class="fa-solid fa-user"></i></span><span class="hidden sm:inline">'+escapeHtml(window.novaCurrentUser.full_name||window.novaCurrentUser.username)+'</span><i class="fa-solid fa-chevron-down text-[10px]"></i></button>';header.querySelector('.max-w-7xl')?.appendChild(holder);document.getElementById('profile-menu-name').textContent=window.novaCurrentUser.full_name||window.novaCurrentUser.username;document.getElementById('profile-menu-meta').textContent=(window.novaCurrentUser.email||'')+' · '+window.novaCurrentUser.role;holder.appendChild(document.getElementById('profile-menu'));}
                 } catch {localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');window.location.replace('/');return;}
             }
         };
@@ -2196,15 +2205,62 @@
         }
         async function loadManagedUsers(){
             const host=document.getElementById('managed-users');
-            try{const r=await fetch('/api/users',{headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not load accounts.');
-            host.innerHTML='<table class="w-full text-left"><thead><tr class="border-b"><th class="p-2">Username</th><th class="p-2">Email</th><th class="p-2">Role</th><th class="p-2">Actions</th></tr></thead><tbody>'+d.map(u=>'<tr class="border-b"><td class="p-2">'+escapeHtml(u.username)+'</td><td class="p-2">'+escapeHtml(u.email||'—')+'</td><td class="p-2">'+escapeHtml(u.role)+(u.isProtected?' · Protected':'')+'</td><td class="p-2">'+(!u.isProtected&&u.id!==window.novaCurrentUser?.id?'<button class="text-red-700 font-semibold" onclick="removeManagedUser('+u.id+')">Delete</button> <button class="ml-2 text-nova-700 font-semibold" onclick="resetManagedPassword('+u.id+')">Reset password</button>':'—')+'</td></tr>').join('')+'</tbody></table>';
+            try{
+                const r=await fetch('/api/users',{headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')},cache:'no-store'});
+                const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not load accounts.');
+                host.innerHTML='<table class="w-full text-left min-w-[760px]"><thead><tr class="border-b bg-slate-50"><th class="p-2">Name</th><th class="p-2">Email</th><th class="p-2">Designation</th><th class="p-2">Role</th><th class="p-2">Actions</th></tr></thead><tbody>'+d.map(u=>'<tr class="border-b"><td class="p-2 font-semibold">'+escapeHtml(u.fullName||u.username)+'</td><td class="p-2">'+escapeHtml(u.email||'—')+'</td><td class="p-2">'+escapeHtml(u.designation||'—')+'</td><td class="p-2">'+escapeHtml(u.role)+(u.isProtected?' · Protected':'')+'</td><td class="p-2 whitespace-nowrap">'+(u.isProtected?'Protected account':(u.id!==window.novaCurrentUser?.id?'<button class="text-red-700 font-semibold" onclick="removeManagedUser('+u.id+')">Delete</button> <button class="ml-2 text-nova-700 font-semibold" onclick="resetManagedPassword('+u.id+')">Change Password</button>':'Your account'))+'</td></tr>').join('')+'</tbody></table>';
             }catch(e){host.textContent=e.message;}
         }
-        async function removeManagedUser(id){if(!confirm('Delete this user account?'))return;const r=await fetch('/api/users/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')}});const d=await r.json();if(!r.ok){showToast(d.error||'Delete failed','error');return;}showToast('Account deleted','success');loadManagedUsers();}
-        async function resetManagedPassword(id){const password=prompt('Enter a new password (at least 10 characters):');if(password===null)return;if(password.length<10){showToast('Password must be at least 10 characters.','error');return;}const r=await fetch('/api/users/'+id+'/password',{method:'PATCH',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify({password})});const d=await r.json();if(!r.ok){showToast(d.error||'Password reset failed','error');return;}showToast('Password updated','success');alert('Password updated successfully.\\nNew password: '+password);}
+        async function removeManagedUser(id){
+            if(!confirm('Delete this user account permanently?'))return;
+            const r=await fetch('/api/users/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')}});
+            const d=await r.json();if(!r.ok){showToast(d.error||'Delete failed','error');return;}
+            showToast('Account deleted','success');loadManagedUsers();
+        }
+        async function resetManagedPassword(id){
+            const password=prompt('Enter a new password (at least 10 characters):');if(password===null)return;
+            if(password.length<10){showToast('Password must be at least 10 characters.','error');return;}
+            const r=await fetch('/api/users/'+id+'/password',{method:'PATCH',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify({password})});
+            const d=await r.json();if(!r.ok){showToast(d.error||'Password update failed','error');return;}
+            showToast('Password updated successfully','success');
+        }
         document.getElementById('create-user-form')?.addEventListener('submit',async e=>{
-            e.preventDefault();const payload={username:document.getElementById('new-username').value.trim(),email:document.getElementById('new-email').value.trim()||null,password:document.getElementById('new-password').value,role:document.getElementById('new-role').value};
-            try{const r=await fetch('/api/users',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not create account.');e.target.reset();showToast('Account created successfully','success');alert('Account created successfully.\\nUsername: '+payload.username+'\\nPassword: '+payload.password);loadManagedUsers();}catch(err){showToast(err.message,'error');}
+            e.preventDefault();
+            const payload={name:document.getElementById('new-name').value.trim(),email:document.getElementById('new-email').value.trim(),password:document.getElementById('new-password').value,designation:document.getElementById('new-designation').value.trim(),role:document.getElementById('new-role').value};
+            try{
+                const r=await fetch('/api/users',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify(payload)});
+                const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not create account.');
+                e.target.reset();showToast('Account created successfully','success');
+                alert('Account created successfully.\\nLogin email: '+payload.email+'\\nPassword: '+payload.password);
+                loadManagedUsers();
+            }catch(err){showToast(err.message,'error');}
+        });
+
+        function openProfileMenu(){document.getElementById('profile-menu')?.classList.toggle('hidden');}
+        function signOutCurrentUser(){
+            logClientActivity('User signed out','Manual sign out');
+            localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');location.href='/';
+        }
+        function openOwnPasswordModal(){
+            document.getElementById('profile-menu')?.classList.add('hidden');
+            const modal=document.getElementById('own-password-modal');modal.classList.remove('hidden');modal.classList.add('flex');
+        }
+        function closeOwnPasswordModal(){
+            const modal=document.getElementById('own-password-modal');modal.classList.add('hidden');modal.classList.remove('flex');
+            document.getElementById('own-password-form')?.reset();
+        }
+        document.getElementById('own-password-form')?.addEventListener('submit',async e=>{
+            e.preventDefault();
+            const currentPassword=document.getElementById('own-current-password').value;
+            const newPassword=document.getElementById('own-new-password').value;
+            const confirmPassword=document.getElementById('own-confirm-password').value;
+            if(newPassword.length<10){showToast('New password must be at least 10 characters.','error');return;}
+            if(newPassword!==confirmPassword){showToast('New passwords do not match.','error');return;}
+            try{
+                const r=await fetch('/api/auth/password',{method:'PATCH',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify({currentPassword,newPassword})});
+                const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not change password.');
+                closeOwnPasswordModal();showToast('Your password has been changed.','success');
+            }catch(err){showToast(err.message,'error');}
         });
 
 
