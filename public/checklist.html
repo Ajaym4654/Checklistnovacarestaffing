@@ -388,12 +388,39 @@
 
 
         <!-- 3. ADMIN PANEL PORTAL -->
-        <div id="portal-admin" class="hidden">\n\n            <div id="audit-management" class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8 hidden">
-                <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">Security & Audit Logs</h2><p class="text-sm text-slate-500 mt-1">IP address, device/browser, user, date/time and activity. 50 records per page.</p></div><button type="button" onclick="loadAuditLogs(auditPage)" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
-                <div class="overflow-x-auto"><table class="w-full text-left text-xs text-slate-600 min-w-[900px]"><thead class="bg-slate-100 text-slate-700 uppercase"><tr><th class="p-3">User</th><th class="p-3">Activity</th><th class="p-3">IP Address</th><th class="p-3">Device / Browser</th><th class="p-3">Date & Time</th></tr></thead><tbody id="audit-logs-tbody"><tr><td colspan="5" class="p-4 text-center">Loading audit history…</td></tr></tbody></table></div>
-                <div class="flex items-center justify-between mt-4 text-sm"><span id="audit-page-info" class="text-slate-500"></span><div class="flex gap-2"><button type="button" id="audit-prev" onclick="loadAuditLogs(auditPage-1)" class="px-3 py-2 border rounded-lg disabled:opacity-40">Previous</button><button type="button" id="audit-next" onclick="loadAuditLogs(auditPage+1)" class="px-3 py-2 border rounded-lg disabled:opacity-40">Next</button></div></div>
-            </div>
+        <div id="portal-admin" class="hidden">
+                        <div class="flex items-center space-x-2">
+                            <span class="bg-nova-600 text-xs px-2 py-0.5 rounded uppercase tracking-wider font-semibold">Admin Panel</span>
+                            <h2 class="text-2xl font-bold">Submitted Healthcare Checklists</h2>
+                        </div>
+                        <p class="text-slate-400 text-xs mt-1">Review complete filled skill scores, date ranges, and download full A4 PDFs.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="exportAllSubmissions()" class="px-3 py-2 bg-nova-700 hover:bg-nova-600 rounded-lg text-xs font-semibold flex items-center">
+                            <i class="fa-solid fa-download mr-1.5"></i> Export Submissions Data
+                        </button>
+                    </div>
+                </div>
 
+                <div class="p-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-slate-600">
+                            <thead class="bg-slate-100 text-slate-700 uppercase text-xs">
+                                <tr>
+                                    <th class="p-3">Candidate</th>
+                                    <th class="p-3">Position Selected</th>
+                                    <th class="p-3">Submitted On</th>
+                                    <th class="p-3">References Date Ranges</th>
+                                    <th class="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-submissions-tbody" class="divide-y divide-slate-200">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
             <div id="account-management" class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8 hidden">
                 <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">User Account Management</h2><p class="text-sm text-slate-500 mt-1">Create and manage portal access according to your role.</p></div><button type="button" onclick="loadManagedUsers()" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
                 <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
@@ -427,38 +454,13 @@
             <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden mb-8">
                 <div class="bg-slate-900 p-6 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
-                        <div class="flex items-center space-x-2">
-                            <span class="bg-nova-600 text-xs px-2 py-0.5 rounded uppercase tracking-wider font-semibold">Admin Panel</span>
-                            <h2 class="text-2xl font-bold">Submitted Healthcare Checklists</h2>
-                        </div>
-                        <p class="text-slate-400 text-xs mt-1">Review complete filled skill scores, date ranges, and download full A4 PDFs.</p>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <button onclick="exportAllSubmissions()" class="px-3 py-2 bg-nova-700 hover:bg-nova-600 rounded-lg text-xs font-semibold flex items-center">
-                            <i class="fa-solid fa-download mr-1.5"></i> Export Submissions Data
-                        </button>
-                    </div>
-                </div>
-
-                <div class="p-6">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm text-slate-600">
-                            <thead class="bg-slate-100 text-slate-700 uppercase text-xs">
-                                <tr>
-                                    <th class="p-3">Candidate</th>
-                                    <th class="p-3">Position Selected</th>
-                                    <th class="p-3">Submitted On</th>
-                                    <th class="p-3">References Date Ranges</th>
-                                    <th class="p-3 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="admin-submissions-tbody" class="divide-y divide-slate-200">
-                                <!-- Populated dynamically -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+        <div id="portal-admin" class="hidden">
+            <div id="audit-management" class="bg-white rounded-xl shadow-md border border-slate-200 p-6 mb-8 hidden">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-xl font-bold text-slate-800">Security & Audit Logs</h2><p class="text-sm text-slate-500 mt-1">IP address, device/browser, user, date/time and activity. 50 records per page.</p></div><button type="button" onclick="loadAuditLogs(auditPage)" class="px-3 py-2 rounded-lg border text-sm">Refresh</button></div>
+                <div class="overflow-x-auto"><table class="w-full text-left text-xs text-slate-600 min-w-[900px]"><thead class="bg-slate-100 text-slate-700 uppercase"><tr><th class="p-3">User</th><th class="p-3">Activity</th><th class="p-3">IP Address</th><th class="p-3">Device / Browser</th><th class="p-3">Date & Time</th></tr></thead><tbody id="audit-logs-tbody"><tr><td colspan="5" class="p-4 text-center">Loading audit history…</td></tr></tbody></table></div>
+                <div class="flex items-center justify-between mt-4 text-sm"><span id="audit-page-info" class="text-slate-500"></span><div class="flex gap-2"><button type="button" id="audit-prev" onclick="loadAuditLogs(auditPage-1)" class="px-3 py-2 border rounded-lg disabled:opacity-40">Previous</button><button type="button" id="audit-next" onclick="loadAuditLogs(auditPage+1)" class="px-3 py-2 border rounded-lg disabled:opacity-40">Next</button></div></div>
             </div>
+
         </div>
 
     </main>
