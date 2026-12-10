@@ -395,7 +395,7 @@
                 <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                     <div><label class="block text-xs font-semibold mb-1" for="new-username">Username</label><input id="new-username" required minlength="3" maxlength="40" class="w-full border rounded-lg p-2.5 text-sm"></div>
                     <div><label class="block text-xs font-semibold mb-1" for="new-email">Email (optional)</label><input id="new-email" type="email" class="w-full border rounded-lg p-2.5 text-sm"></div>
-                    <div><label class="block text-xs font-semibold mb-1" for="new-password">Temporary password</label><input id="new-password" type="password" required minlength="10" class="w-full border rounded-lg p-2.5 text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1" for="new-password">Password</label><input id="new-password" type="text" required minlength="10" class="w-full border rounded-lg p-2.5 text-sm"></div>
                     <div><label class="block text-xs font-semibold mb-1" for="new-role">Role</label><select id="new-role" class="w-full border rounded-lg p-2.5 text-sm"></select></div>
                     <button class="px-4 py-2.5 rounded-lg bg-nova-700 text-white text-sm font-semibold" type="submit">Create Account</button>
                 </form>
@@ -1115,7 +1115,7 @@
                     window.novaCurrentUser=await me.json();
                     if(window.novaCurrentUser.role==='recruiter')document.getElementById('tab-admin-btn')?.classList.add('hidden');
                     const header=document.querySelector('header');
-                    if(header){const logout=document.createElement('button');logout.type='button';logout.className='px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-white';logout.textContent='Sign out';logout.onclick=()=>{localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');location.href='/'};header.appendChild(logout);}
+                    if(header){const logout=document.createElement('button');logout.type='button';logout.className='px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-white';logout.textContent='Sign out';logout.onclick=()=>{logClientActivity('User signed out','Manual sign out');localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');location.href='/'};header.appendChild(logout);}
                 } catch {localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');window.location.replace('/');return;}
             }
         };
@@ -1992,6 +1992,7 @@
                     pagebreak: { mode: [] }
                 }).from(clone).save();
 
+                await logClientActivity("Checklist PDF downloaded", "Candidate: "+(activeReviewSubmission.candidate?.fullName||"Unknown")+"; Job: "+(activeReviewSubmission.job?.title||"Unknown"));
                 showToast("Checklist PDF downloaded.", "success");
             } catch (error) {
                 console.error("Checklist PDF download failed:", error);
@@ -2085,6 +2086,26 @@
 
 
         function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+        let auditPage=1;
+        async function logClientActivity(action,details=''){
+            const token=localStorage.getItem('ats_token');if(!token)return;
+            try{await fetch('/api/audit',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,details})});}catch(e){console.warn('Could not record activity',e);}
+        }
+        function deviceLabel(ua){
+            ua=String(ua||'Unknown');
+            const os=/Windows NT/i.test(ua)?'Windows':/Mac OS X/i.test(ua)?'macOS':/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iOS':/Linux/i.test(ua)?'Linux':'Unknown OS';
+            const browser=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Other browser';
+            return os+' · '+browser+' · '+ua.slice(0,100);
+        }
+        async function loadAuditLogs(page=1){
+            auditPage=Math.max(1,page);const body=document.getElementById('audit-logs-tbody');if(!body)return;
+            body.innerHTML='<tr><td colspan="5" class="p-4 text-center">Loading…</td></tr>';
+            try{const r=await fetch('/api/audit?page='+auditPage,{headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not load audit logs.');
+                body.innerHTML=d.rows.length?d.rows.map(x=>'<tr class="border-b align-top"><td class="p-3 font-semibold">'+escapeHtml(x.username||'Unknown')+'<div class="text-slate-400 font-normal">'+escapeHtml(x.role||'')+'</div></td><td class="p-3">'+escapeHtml(x.action)+'<div class="text-slate-400 mt-1">'+escapeHtml(x.details||'')+'</div></td><td class="p-3 font-mono">'+escapeHtml(x.ipAddress||'Unknown')+'</td><td class="p-3">'+escapeHtml(deviceLabel(x.userAgent))+'</td><td class="p-3 whitespace-nowrap">'+escapeHtml(formatUsDateTime(x.createdAt))+'</td></tr>').join(''):'<tr><td colspan="5" class="p-4 text-center text-slate-400">No activity recorded yet.</td></tr>';
+                document.getElementById('audit-page-info').textContent='Page '+d.page+' of '+d.totalPages+' · '+d.total+' records';
+                document.getElementById('audit-prev').disabled=d.page<=1;document.getElementById('audit-next').disabled=d.page>=d.totalPages;
+            }catch(e){body.innerHTML='<tr><td colspan="5" class="p-4 text-center text-rose-600">'+escapeHtml(e.message)+'</td></tr>';}
+        }
         async function loadManagedUsers(){
             const host=document.getElementById('managed-users');
             try{const r=await fetch('/api/users',{headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not load accounts.');
@@ -2092,10 +2113,10 @@
             }catch(e){host.textContent=e.message;}
         }
         async function removeManagedUser(id){if(!confirm('Delete this user account?'))return;const r=await fetch('/api/users/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token')}});const d=await r.json();if(!r.ok){showToast(d.error||'Delete failed','error');return;}showToast('Account deleted','success');loadManagedUsers();}
-        async function resetManagedPassword(id){const password=prompt('Enter a new password (at least 10 characters):');if(password===null)return;if(password.length<10){showToast('Password must be at least 10 characters.','error');return;}const r=await fetch('/api/users/'+id+'/password',{method:'PATCH',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify({password})});const d=await r.json();if(!r.ok){showToast(d.error||'Password reset failed','error');return;}showToast('Password updated','success');}
+        async function resetManagedPassword(id){const password=prompt('Enter a new password (at least 10 characters):');if(password===null)return;if(password.length<10){showToast('Password must be at least 10 characters.','error');return;}const r=await fetch('/api/users/'+id+'/password',{method:'PATCH',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify({password})});const d=await r.json();if(!r.ok){showToast(d.error||'Password reset failed','error');return;}showToast('Password updated','success');alert('Password updated successfully.\\nNew password: '+password);}
         document.getElementById('create-user-form')?.addEventListener('submit',async e=>{
             e.preventDefault();const payload={username:document.getElementById('new-username').value.trim(),email:document.getElementById('new-email').value.trim()||null,password:document.getElementById('new-password').value,role:document.getElementById('new-role').value};
-            try{const r=await fetch('/api/users',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not create account.');e.target.reset();showToast('Account created successfully','success');loadManagedUsers();}catch(err){showToast(err.message,'error');}
+            try{const r=await fetch('/api/users',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('ats_token'),'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not create account.');e.target.reset();showToast('Account created successfully','success');alert('Account created successfully.\\nUsername: '+payload.username+'\\nPassword: '+payload.password);loadManagedUsers();}catch(err){showToast(err.message,'error');}
         });
 
         function openAdminModal() {
@@ -2168,6 +2189,8 @@
                 document.getElementById('view-checklist-form').classList.add('hidden');
                 document.getElementById('portal-admin').classList.remove('hidden');
                 populateSkillConfigRoles();
+                const auditBox=document.getElementById('audit-management');
+                if(auditBox){const canAudit=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected===true;auditBox.classList.toggle('hidden',!canAudit);if(canAudit)loadAuditLogs(1);}
                 const accountBox=document.getElementById('account-management');
                 const roleSelect=document.getElementById('new-role');
                 if(accountBox&&roleSelect){
