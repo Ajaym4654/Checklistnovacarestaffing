@@ -19,7 +19,7 @@ async function initDatabase(){
   CREATE TABLE IF NOT EXISTS audit_logs (id BIGSERIAL PRIMARY KEY, user_id INTEGER, username TEXT, role TEXT, action TEXT NOT NULL, details TEXT, ip_address TEXT, user_agent TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
   CREATE INDEX IF NOT EXISTS audit_logs_created_at_idx ON audit_logs(created_at DESC);`);
   const username=process.env.SUPERADMIN_USERNAME; const password=process.env.SUPERADMIN_PASSWORD;
-  if(username&&password){const existing=await pool.query('SELECT id FROM users WHERE lower(username)=lower($1)',[username]);if(!existing.rowCount){const hash=await bcrypt.hash(password,12);await pool.query("INSERT INTO users(username,email,password_hash,role,is_protected) VALUES($1,$2,$3,'superadmin',TRUE)",[username,process.env.SUPERADMIN_EMAIL||null,hash]);console.log('Initial protected Super Admin created.');}}
+  if(username&&password){const existing=await pool.query('SELECT id FROM users WHERE lower(username)=lower($1)',[username]);if(!existing.rowCount){const hash=await bcrypt.hash(password,12);await pool.query("INSERT INTO users(username,email,password_hash,role,is_protected) VALUES($1,$2,$3,'superadmin',TRUE)",[username,process.env.SUPERADMIN_EMAIL||null,hash]);console.log('Initial protected Super Admin created.');}else if(process.env.SUPERADMIN_EMAIL){await pool.query('UPDATE users SET email=$1 WHERE id=$2',[process.env.SUPERADMIN_EMAIL,existing.rows[0].id]);}}
  })().catch(e=>{dbReady=null;throw e;});
  return dbReady;
 }
