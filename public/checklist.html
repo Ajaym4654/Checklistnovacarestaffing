@@ -441,7 +441,10 @@
                         </div>
                         <p class="text-slate-400 text-xs mt-1">Review complete filled skill scores, date ranges, and download full A4 PDFs.</p>
                     </div>
-                    <div class="flex items-center space-x-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="legacy-import-open" type="button" onclick="openLegacyImportModal()" class="hidden px-3 py-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg text-xs font-semibold flex items-center">
+                            <i class="fa-solid fa-cloud-arrow-down mr-1.5"></i> Import Old ATS Responses
+                        </button>
                         <button onclick="exportAllSubmissions()" class="px-3 py-2 bg-nova-700 hover:bg-nova-600 rounded-lg text-xs font-semibold flex items-center">
                             <i class="fa-solid fa-download mr-1.5"></i> Export Submissions Data
                         </button>
@@ -536,6 +539,27 @@
             <div class="flex space-x-3">
                 <button onclick="closeAdminModal()" class="w-1/2 py-2 rounded-lg border text-slate-600 text-sm font-medium hover:bg-slate-50">Cancel</button>
                 <button onclick="verifyAdminPin()" class="w-1/2 py-2 rounded-lg bg-nova-700 text-white text-sm font-semibold hover:bg-nova-800">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONE-TIME LEGACY ATS IMPORT MODAL -->
+    <div id="legacyImportModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div>
+                <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+                <h3 class="text-xl font-bold text-slate-800">Import Existing HealthRecruit Checklists</h3>
+                <p class="text-sm text-slate-500 mt-1">Imports only the completed checklist responses already saved in the old HealthRecruit ATS. New submissions made there later will not sync.</p>
+            </div>
+            <div class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">Use an Admin or Super Admin login from the old HealthRecruit ATS. Your credentials are sent directly to the old ATS for sign-in and are not saved in this portal.</div>
+            <label class="block text-sm font-semibold text-slate-700">Old ATS username</label>
+            <input id="legacy-ats-username" autocomplete="username" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="Old ATS username">
+            <label class="block text-sm font-semibold text-slate-700">Old ATS password</label>
+            <input id="legacy-ats-password" type="password" autocomplete="current-password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="Old ATS password">
+            <div id="legacy-import-status" class="hidden text-sm text-slate-600 rounded-lg bg-slate-50 p-3" aria-live="polite"></div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeLegacyImportModal()" class="flex-1 py-2.5 rounded-lg border text-sm font-semibold text-slate-600">Cancel</button>
+                <button id="legacy-import-start" type="button" onclick="startLegacyChecklistImport()" class="flex-1 py-2.5 rounded-lg bg-nova-700 hover:bg-nova-800 text-white text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down mr-1"></i> Import Existing Responses</button>
             </div>
         </div>
     </div>
@@ -2221,6 +2245,73 @@
             }catch(e){body.innerHTML='<tr><td colspan="5" class="p-4 text-center text-rose-600">'+escapeHtml(e.message)+'</td></tr>';}
         }
 
+
+        function openLegacyImportModal(){
+            const modal=document.getElementById('legacyImportModal');
+            modal.classList.remove('hidden');modal.classList.add('flex');
+            document.getElementById('legacy-ats-username').value='';
+            document.getElementById('legacy-ats-password').value='';
+            const status=document.getElementById('legacy-import-status');status.classList.add('hidden');status.textContent='';
+            document.getElementById('legacy-ats-username').focus();
+        }
+        function closeLegacyImportModal(){
+            const modal=document.getElementById('legacyImportModal');modal.classList.add('hidden');modal.classList.remove('flex');
+            document.getElementById('legacy-ats-password').value='';
+        }
+        async function startLegacyChecklistImport(){
+            const button=document.getElementById('legacy-import-start');
+            const status=document.getElementById('legacy-import-status');
+            const username=document.getElementById('legacy-ats-username').value.trim();
+            const password=document.getElementById('legacy-ats-password').value;
+            const newToken=localStorage.getItem('ats_token');
+            if(!username||!password){showToast('Enter your old ATS username and password.','error');return;}
+            if(!newToken){showToast('Please sign in to the new Nova Cares portal first.','error');return;}
+            button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-1"></i> Importing…';
+            status.classList.remove('hidden');status.textContent='Connecting securely to the old HealthRecruit ATS…';
+            try{
+                const loginResponse=await fetch('https://healthrecruit-api.onrender.com/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({username,password}),cache:'no-store'});
+                const loginData=await loginResponse.json();
+                if(!loginResponse.ok||!loginData.token)throw new Error(loginData.error||'Old ATS login failed. Check your credentials and Admin access.');
+                const oldToken=loginData.token;
+                status.textContent='Reading the existing completed checklist records…';
+                const listResponse=await fetch('https://healthrecruit-api.onrender.com/api/skill-checklists',{headers:{Authorization:'Bearer '+oldToken,Accept:'application/json'},cache:'no-store'});
+                const listData=await listResponse.json();
+                if(!listResponse.ok||!Array.isArray(listData))throw new Error(listData.error||'Could not read old ATS checklist submissions. Admin access is required.');
+                if(!listData.length){status.textContent='The old ATS has no saved checklist responses to import.';return;}
+                const records=[];
+                for(let offset=0;offset<listData.length;offset+=10){
+                    const group=listData.slice(offset,offset+10);
+                    const details=await Promise.all(group.map(async row=>{
+                        const response=await fetch('https://healthrecruit-api.onrender.com/api/skill-checklists/'+encodeURIComponent(row.id),{headers:{Authorization:'Bearer '+oldToken,Accept:'application/json'},cache:'no-store'});
+                        const detail=await response.json();
+                        if(!response.ok||!detail.submissionData)throw new Error('Could not retrieve old checklist record #'+row.id+'.');
+                        return {sourceId:String(row.id),submissionData:detail.submissionData,submittedAt:detail.submittedAt||row.submittedAt,submittedBy:detail.submittedBy||row.submittedBy||'Old ATS'};
+                    }));
+                    records.push(...details);
+                    status.textContent='Retrieved '+records.length+' of '+listData.length+' existing responses…';
+                }
+                let imported=0,skipped=0;
+                for(let offset=0;offset<records.length;offset+=100){
+                    const batch=records.slice(offset,offset+100);
+                    const response=await fetch('/api/admin/import-legacy-checklists',{method:'POST',headers:{Authorization:'Bearer '+newToken,'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({source:'healthrecruit-ats',rows:batch}),cache:'no-store'});
+                    const result=await response.json();
+                    if(!response.ok)throw new Error(result.error||'Could not import legacy checklist records.');
+                    imported+=result.imported||0;skipped+=result.skipped||0;
+                    status.textContent='Imported '+(offset+batch.length)+' of '+records.length+' records…';
+                }
+                document.getElementById('legacy-ats-password').value='';
+                status.textContent='Import finished. '+imported+' new responses imported; '+skipped+' were already present and safely skipped.';
+                showToast(imported+' old ATS checklist response(s) imported.','success');
+                await verifyAdminPin();
+                setTimeout(closeLegacyImportModal,1800);
+            }catch(error){
+                status.textContent=error.message||'Import failed. No further records were processed.';
+                showToast(error.message||'Legacy import failed.','error');
+            }finally{
+                button.disabled=false;button.innerHTML='<i class="fa-solid fa-cloud-arrow-down mr-1"></i> Import Existing Responses';
+            }
+        }
+
         function openAdminModal() {
             document.getElementById('adminModal').classList.remove('hidden');
             document.getElementById('adminPinInput').value = '';
@@ -2293,7 +2384,7 @@
                 document.getElementById('portal-admin').classList.remove('hidden');
                 populateSkillConfigRoles();
                 const auditBox=document.getElementById('audit-management');
-                if(auditBox){const canAudit=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected===true;document.getElementById('admin-section-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-section-logins')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-logins')?.classList.toggle('hidden',!canAudit);auditBox.classList.toggle('hidden',!canAudit);if(canAudit){loadAuditLogs(1);loadLoginActivity(1);}}
+                if(auditBox){const canAudit=window.novaCurrentUser?.role==='superadmin'&&window.novaCurrentUser?.is_protected===true;document.getElementById('legacy-import-open')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-section-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-section-logins')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-audit')?.classList.toggle('hidden',!canAudit);document.getElementById('admin-nav-logins')?.classList.toggle('hidden',!canAudit);auditBox.classList.toggle('hidden',!canAudit);if(canAudit){loadAuditLogs(1);loadLoginActivity(1);}}
                 const accountBox=document.getElementById('account-management');
                 const roleSelect=document.getElementById('new-role');
                 if(accountBox&&roleSelect){
