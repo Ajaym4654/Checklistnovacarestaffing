@@ -17,7 +17,8 @@ async function initDatabase(){
   CREATE TABLE IF NOT EXISTS skill_checklist_configs (job_id TEXT PRIMARY KEY, job_title TEXT NOT NULL, category TEXT NOT NULL, skills JSONB NOT NULL DEFAULT '[]'::jsonb, updated_by TEXT, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
   CREATE TABLE IF NOT EXISTS skill_checklists (id BIGSERIAL PRIMARY KEY, candidate_name TEXT NOT NULL, job_title TEXT NOT NULL, submission_data JSONB NOT NULL, submitted_by TEXT, submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
   CREATE TABLE IF NOT EXISTS audit_logs (id BIGSERIAL PRIMARY KEY, user_id INTEGER, username TEXT, role TEXT, action TEXT NOT NULL, details TEXT, ip_address TEXT, user_agent TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
-  CREATE INDEX IF NOT EXISTS audit_logs_created_at_idx ON audit_logs(created_at DESC);`);
+  CREATE INDEX IF NOT EXISTS audit_logs_created_at_idx ON audit_logs(created_at DESC);
+  CREATE TABLE IF NOT EXISTS legacy_imports (id BIGSERIAL PRIMARY KEY, source_system TEXT NOT NULL, source_id TEXT NOT NULL, target_submission_id BIGINT, imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(source_system,source_id));`);
   const username=process.env.SUPERADMIN_USERNAME; const password=process.env.SUPERADMIN_PASSWORD;
   if(username&&password){const existing=await pool.query('SELECT id FROM users WHERE lower(username)=lower($1)',[username]);if(!existing.rowCount){const hash=await bcrypt.hash(password,12);await pool.query("INSERT INTO users(username,email,password_hash,role,is_protected) VALUES($1,$2,$3,'superadmin',TRUE)",[username,process.env.SUPERADMIN_EMAIL||null,hash]);console.log('Initial protected Super Admin created.');}else if(process.env.SUPERADMIN_EMAIL){await pool.query('UPDATE users SET email=$1 WHERE id=$2',[process.env.SUPERADMIN_EMAIL,existing.rows[0].id]);}}
  })().catch(e=>{dbReady=null;throw e;});
@@ -73,6 +74,38 @@ app.put('/api/skill-checklist-configs/:jobId',auth,allow('superadmin','admin'),a
 async function saveSubmission(data,submittedBy){if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Valid submissionData is required');const name=String(data.candidate?.fullName||'').trim().slice(0,200);const title=String(data.job?.title||'').trim().slice(0,200);if(!name||!title)throw new Error('Candidate name and job title are required');const q=await pool.query('INSERT INTO skill_checklists(candidate_name,job_title,submission_data,submitted_by) VALUES($1,$2,$3,$4) RETURNING id,candidate_name AS "candidateName",job_title AS "jobTitle",submitted_at AS "submittedAt"',[name,title,JSON.stringify(data),submittedBy]);return q.rows[0]}
 app.post('/api/public/skill-checklists',asyncRoute(async(req,res)=>{try{res.status(201).json(await saveSubmission(req.body?.submissionData,'Public checklist'))}catch(e){res.status(400).json({error:e.message})}}));
 app.post('/api/skill-checklists',auth,allow('superadmin','admin','recruiter'),asyncRoute(async(req,res)=>{try{const saved=await saveSubmission(req.body?.submissionData,req.user.username);await writeAudit(req,'Checklist submitted','Submission ID '+saved.id);res.status(201).json(saved)}catch(e){res.status(400).json({error:e.message})}}));
+app.post('/api/admin/import-legacy-checklists',auth,asyncRoute(async(req,res)=>{
+ if(req.user.role!=='superadmin'||!req.user.is_protected)return res.status(403).json({error:'Protected Super Admin access required'});
+ const source=String(req.body?.source||'');
+ const rows=req.body?.rows;
+ if(source!=='healthrecruit-ats'||!Array.isArray(rows)||rows.length<1||rows.length>500)return res.status(400).json({error:'A batch of 1–500 legacy checklist records is required.'});
+ for(const row of rows){
+  const data=row?.submissionData;
+  if(!row?.sourceId||!data||typeof data!=='object'||Array.isArray(data)||!String(data.candidate?.fullName||'').trim()||!String(data.job?.title||'').trim()||!Number.isFinite(Date.parse(row.submittedAt)))return res.status(400).json({error:'One or more legacy checklist records are incomplete or invalid.'});
+ }
+ const client=await pool.connect();
+ let imported=0,skipped=0;
+ try{
+  await client.query('BEGIN');
+  for(const row of rows){
+   const marker=await client.query('INSERT INTO legacy_imports(source_system,source_id) VALUES($1,$2) ON CONFLICT(source_system,source_id) DO NOTHING RETURNING id',['healthrecruit-ats',String(row.sourceId)]);
+   if(!marker.rowCount){skipped++;continue;}
+   const data=row.submissionData;
+   const saved=await client.query('INSERT INTO skill_checklists(candidate_name,job_title,submission_data,submitted_by,submitted_at) VALUES($1,$2,$3,$4,$5) RETURNING id',[
+    String(data.candidate.fullName).trim().slice(0,200),
+    String(data.job.title).trim().slice(0,200),
+    JSON.stringify(data),
+    ('Legacy ATS · '+String(row.submittedBy||'Unknown')).slice(0,200),
+    new Date(row.submittedAt)
+   ]);
+   await client.query('UPDATE legacy_imports SET target_submission_id=$1 WHERE id=$2',[saved.rows[0].id,marker.rows[0].id]);
+   imported++;
+  }
+  await client.query('COMMIT');
+  await writeAudit(req,'Legacy checklist import completed',imported+' imported, '+skipped+' already imported from healthrecruit-ats');
+  res.set('Cache-Control','no-store').json({success:true,imported,skipped,total:rows.length});
+ }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+}));
 app.get('/api/skill-checklists',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{const q=await pool.query('SELECT id,candidate_name AS "candidateName",job_title AS "jobTitle",submitted_by AS "submittedBy",submitted_at AS "submittedAt" FROM skill_checklists ORDER BY submitted_at DESC');res.set('Cache-Control','no-store').json(q.rows)}));
 app.get('/api/skill-checklists/permissions',auth,allow('superadmin','admin'),(req,res)=>res.json({canDelete:req.user.role==='superadmin'&&req.user.is_protected}));
 app.get('/api/skill-checklists/:id',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{const q=await pool.query('SELECT id,candidate_name AS "candidateName",job_title AS "jobTitle",submission_data AS "submissionData",submitted_by AS "submittedBy",submitted_at AS "submittedAt" FROM skill_checklists WHERE id=$1',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Submission not found'});res.set('Cache-Control','no-store').json(q.rows[0])}));
