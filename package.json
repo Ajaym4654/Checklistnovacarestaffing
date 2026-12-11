@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "netlify dev"
+    "dev": "netlify dev",
+    "start": "node app.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
