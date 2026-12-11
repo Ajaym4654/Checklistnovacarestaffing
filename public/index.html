@@ -182,7 +182,49 @@
         .admin-stat-card { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1.1rem; box-shadow:0 4px 14px rgba(15,23,42,.04); }
         @media(max-width:900px){#portal-admin{grid-template-columns:1fr}#admin-sidebar{position:static;padding:.65rem;overflow-x:auto}#admin-sidebar nav{display:flex;min-width:max-content;gap:.35rem}#admin-sidebar .admin-nav-btn{width:auto;white-space:nowrap;padding:.65rem .75rem}}
         @media(max-width:640px){#admin-main-content .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#admin-main-content .admin-stat-card{padding:.85rem}}
-    </style>
+    
+
+        /* Responsive layout refinements for phones, tablets, laptops and wide screens */
+        *, *::before, *::after { box-sizing:border-box; }
+        html { width:100%; min-width:320px; scroll-behavior:smooth; }
+        body { width:100%; min-width:320px; max-width:100%; overflow-x:hidden; }
+        img, svg, video, canvas { max-width:100%; }
+        input, select, textarea, button { max-width:100%; }
+        #job-cards-container { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; }
+        #job-cards-container > div { min-width:0; overflow-wrap:anywhere; }
+        #job-cards-container h3, #job-cards-container p { overflow-wrap:anywhere; }
+        .nova-footer-meta { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; column-gap:22px; row-gap:6px; margin-top:12px; }
+        .nova-footer-meta p { margin:0; line-height:1.6; }
+        .nova-footer-logo { display:block; }
+        table { max-width:100%; }
+        @media (max-width:1199px) {
+            #job-cards-container { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+        }
+        @media (max-width:900px) {
+            #job-cards-container { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+            main, .max-w-7xl { max-width:100%; }
+            .overflow-x-auto { -webkit-overflow-scrolling:touch; }
+        }
+        @media (max-width:640px) {
+            #job-cards-container { grid-template-columns:minmax(0,1fr); gap:12px; }
+            #job-cards-container > div { padding:15px; }
+            .nova-site-footer { padding-top:20px; padding-bottom:20px; }
+            .nova-footer-meta { flex-direction:column; gap:4px; margin-top:10px; }
+            header { flex-wrap:wrap; }
+            input, select, textarea { min-width:0; }
+            .rounded-xl, .rounded-2xl { max-width:100%; }
+        }
+        @media (max-width:380px) {
+            #job-cards-container > div { padding:12px; }
+            .nova-footer-logo { width:176px; }
+        }
+        @media (hover:none) {
+            #job-cards-container > div:hover { transform:none; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
+        }
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
@@ -257,7 +299,7 @@
             </div>
 
             <!-- JOB CARDS GRID CATALOG -->
-            <div id="job-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div id="job-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <!-- Dynamically Rendered Job Cards -->
             </div>
         </div>
@@ -682,11 +724,13 @@
     </div>
 
     <!-- FOOTER -->
-    <footer class="bg-white text-slate-500 text-xs py-7 border-t border-slate-200 no-print mt-auto">
-        <div class="max-w-7xl mx-auto px-4 text-center space-y-3">
-            <img src="https://novacarestaffing.com/wp-content/uploads/2026/07/Group-624-2048x367.png" alt="Nova Cares Staffing LLC" class="w-52 max-w-full mx-auto object-contain">
-            <p>All rights reserved © 2026. Nova Cares Staffing LLC.</p>
-            <p class="text-slate-500">Made with <span class="text-rose-500">❤️</span> by <a href="https://ajaymridha.netlify.app/" target="_blank" rel="noopener noreferrer" class="font-semibold text-nova-700 hover:underline">Ajay</a></p>
+    <footer class="nova-site-footer bg-white text-slate-500 text-xs py-6 border-t border-slate-200 no-print mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <img src="https://novacarestaffing.com/wp-content/uploads/2026/07/Group-624-2048x367.png" alt="Nova Cares Staffing LLC" class="nova-footer-logo w-52 max-w-full mx-auto object-contain">
+            <div class="nova-footer-meta">
+                <p>All rights reserved © 2026. Nova Cares Staffing LLC.</p>
+                <p>Made with <span class="text-rose-500">❤️</span> by <a href="https://ajaymridha.netlify.app/" target="_blank" rel="noopener noreferrer" class="font-semibold text-nova-700 hover:underline">Ajay</a></p>
+            </div>
         </div>
     </footer>
 
