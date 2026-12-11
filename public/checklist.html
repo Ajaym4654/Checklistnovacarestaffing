@@ -61,6 +61,64 @@
         #view-job-selection #job-cards-container button[onclick^="copyChecklistLink"]:hover { background:#e8f3ef; border-color:#a9cec4; }
         @media(max-width:640px) { #view-job-selection #job-cards-container { gap:12px; } #view-job-selection #job-cards-container > div { padding:15px; } }
 
+        /* Consistent light teal styling: clearer text, distinct borders and gentle hover states */
+        header.bg-nova-900 { background:#ffffff !important; color:#263b39 !important; border-bottom:1px solid #d7e7e2 !important; }
+        header.bg-nova-900 .text-white { color:#263b39 !important; }
+        header.bg-nova-900 .text-nova-100 { color:#58716c !important; }
+        header button#tab-jobs-btn { background:#e8f4f0 !important; color:#28685e !important; border:1px solid #b9d8ce !important; }
+        header button#tab-jobs-btn:hover { background:#dceee8 !important; border-color:#83b9aa !important; }
+        header button#tab-admin-btn { background:#f2f6f5 !important; color:#405c57 !important; border:1px solid #cbdcd7 !important; }
+        header button#tab-admin-btn:hover { background:#e5f0ec !important; border-color:#9fc6ba !important; }
+        header a#header-login-btn { background:#ffffff !important; color:#28685e !important; border:1px solid #b9d8ce !important; }
+        header a#header-login-btn:hover { background:#edf6f3 !important; border-color:#83b9aa !important; }
+
+        #view-job-selection > div:first-child.bg-gradient-to-r {
+            background:linear-gradient(115deg,#e7f3ef 0%,#f1f7f4 54%,#e5f0ec 100%) !important;
+            border:1px solid #bfd9d0 !important;
+            box-shadow:0 5px 18px rgba(43,93,81,.07) !important;
+            color:#263b39 !important;
+        }
+        #view-job-selection > div:first-child.bg-gradient-to-r h2 { color:#243d39 !important; }
+        #view-job-selection > div:first-child.bg-gradient-to-r p { color:#536d67 !important; }
+        #view-job-selection > div:first-child.bg-gradient-to-r span {
+            background:#ffffff !important; color:#34766b !important;
+            border:1px solid #b8d8ce !important;
+        }
+        #view-job-selection > div:nth-child(2) { border-color:#d2e2dd !important; }
+        #view-job-selection #jobSearchInput { border-color:#c6dbd4 !important; }
+        #view-job-selection #jobSearchInput:hover { border-color:#8dbdaf !important; }
+        #view-job-selection #filter-all, #view-job-selection #filter-nursing, #view-job-selection #filter-allied { border-color:#c6dbd4 !important; }
+        #view-job-selection #filter-all:hover, #view-job-selection #filter-nursing:hover, #view-job-selection #filter-allied:hover { border-color:#82b6a8 !important; }
+        #view-job-selection #job-cards-container > div { border-color:#cbded7 !important; }
+        #view-job-selection #job-cards-container > div:hover { border-color:#78ad9f !important; box-shadow:0 10px 24px rgba(43,93,81,.11) !important; }
+        #view-job-selection #job-cards-container button { transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease; }
+        #view-job-selection #job-cards-container button[onclick^="selectJobAndOpenForm"] { border-color:#397f73 !important; }
+        #view-job-selection #job-cards-container button[onclick^="selectJobAndOpenForm"]:hover { background:#28685e !important; border-color:#28685e !important; transform:translateY(-1px); }
+        #view-job-selection #job-cards-container button[onclick^="copyChecklistLink"] { border-color:#bfd9d0 !important; }
+        #view-job-selection #job-cards-container button[onclick^="copyChecklistLink"]:hover { border-color:#83b9aa !important; }
+
+        /* Apply the same restrained palette to the form and staff workspace */
+        #view-checklist-form .bg-gradient-to-r { background:linear-gradient(110deg,#e7f3ef,#f2f7f5) !important; color:#263b39 !important; border-bottom:1px solid #c7ddd5; }
+        #view-checklist-form .bg-gradient-to-r h2 { color:#243d39 !important; }
+        #view-checklist-form .bg-gradient-to-r p { color:#58716c !important; }
+        #view-checklist-form .border-slate-200, #view-checklist-form .border-slate-300 { border-color:#d1e1dc !important; }
+        #view-checklist-form input:not([type="checkbox"]):not([type="radio"]), #view-checklist-form select, #view-checklist-form textarea {
+            border-color:#c6dbd4 !important;
+        }
+        #view-checklist-form input:focus, #view-checklist-form select:focus, #view-checklist-form textarea:focus {
+            border-color:#75ad9e !important; box-shadow:0 0 0 3px rgba(93,157,140,.13) !important; outline:none;
+        }
+        #admin-sidebar { border-color:#d2e2dd !important; }
+        #admin-sidebar .admin-nav-btn { border:1px solid transparent; transition:background .18s ease,border-color .18s ease,color .18s ease; }
+        #admin-sidebar .admin-nav-btn:hover { background:#edf6f2 !important; border-color:#c3ddd3 !important; color:#28685e !important; }
+        #admin-sidebar .admin-nav-btn.active { background:#e3f1ec !important; border-color:#b8d8ce !important; color:#28685e !important; }
+        #admin-main-content .admin-stat-card { border-color:#d2e2dd !important; }
+        #profile-menu-toggle { border-color:#cbded7 !important; }
+        #profile-menu-toggle:hover { background:#edf6f2 !important; border-color:#9fc6ba !important; }
+        #view-job-selection button:focus-visible, #view-checklist-form button:focus-visible, #portal-admin button:focus-visible {
+            outline:3px solid rgba(93,157,140,.28); outline-offset:2px;
+        }
+
         /* Two column layout with divider */
         .skills-grid-two-col {
             display: grid;
