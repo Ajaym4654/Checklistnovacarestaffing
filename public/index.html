@@ -697,6 +697,26 @@
         </div>
     </div>
 
+    <!-- CANDIDATE SUBMISSION THANK-YOU MODAL -->
+    <div id="checklistThankYouModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="thankYouTitle">
+        <div class="relative w-full max-w-md overflow-hidden rounded-3xl border border-emerald-100 bg-white text-center shadow-2xl">
+            <div class="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-teal-500 via-emerald-400 to-cyan-500"></div>
+            <div class="px-7 pb-7 pt-10 sm:px-9">
+                <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 ring-8 ring-emerald-50/70">
+                    <i class="fa-solid fa-check text-3xl text-emerald-600"></i>
+                </div>
+                <p class="mb-2 text-xs font-bold uppercase tracking-[.22em] text-emerald-700">Submission received</p>
+                <h2 id="thankYouTitle" class="text-2xl font-extrabold tracking-tight text-slate-800 sm:text-3xl">Thank You!</h2>
+                <p class="mt-3 text-sm leading-6 text-slate-600">Your clinical skill checklist has been submitted successfully. We appreciate your time and effort.</p>
+                <div class="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-800">
+                    <i class="fa-solid fa-circle-check mr-1"></i> Your response has been securely recorded.
+                </div>
+                <button type="button" onclick="closeChecklistThankYou()" class="mt-7 w-full rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-200">Done</button>
+                <p class="mt-4 text-[11px] text-slate-400">You may now safely close this page.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- FULL DETAILED REVIEW & PDF PRINT MODAL -->
     <div id="reviewPdfModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
         <div class="bg-white rounded-xl shadow-2xl max-w-5xl w-full my-auto overflow-hidden flex flex-col h-[95vh] max-h-[95vh]">
@@ -1863,12 +1883,7 @@
 
                     document.getElementById('skillsForm').querySelectorAll('input, button, textarea, select')
                         .forEach(element => element.disabled = true);
-                    showToast('Checklist submitted successfully. You may close this page.', 'success');
-                    const success = document.createElement('div');
-                    success.className = 'm-4 p-4 rounded-lg border border-green-200 bg-green-50 text-green-900 font-semibold';
-                    success.textContent = 'Your checklist has been submitted successfully. You may close this page.';
-                    document.getElementById('view-checklist-form').prepend(success);
-                    openReviewPdfModal(submissionData);
+                    showChecklistThankYou();
                     return;
                 }
 
@@ -1893,14 +1908,41 @@
                 submissionData.id = saved.id;
                 currentSubmissions.unshift(submissionData);
                 renderAdminTable();
-                showToast("Checklist saved securely in HealthRecruit.", "success");
-                openReviewPdfModal(submissionData);
+                showToast("Checklist saved securely.", "success");
+                if (canReviewSubmittedChecklist()) openReviewPdfModal(submissionData);
+                else showChecklistThankYou();
             } catch (error) {
                 showToast(error.message || "Could not save checklist. Please try again.", "error");
             }
         }
 
+        function canReviewSubmittedChecklist() {
+            const role = String(window.novaCurrentUser?.role || '').toLowerCase();
+            return role === 'admin' || role === 'superadmin';
+        }
+
+        function showChecklistThankYou() {
+            const modal = document.getElementById('checklistThankYouModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+            modal.querySelector('button')?.focus();
+        }
+
+        function closeChecklistThankYou() {
+            const modal = document.getElementById('checklistThankYouModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
+        }
+
         function openReviewPdfModal(subData) {
+            if (!canReviewSubmittedChecklist()) {
+                showChecklistThankYou();
+                return;
+            }
             activeReviewSubmission = subData;
             const container = document.getElementById('printable-pdf-content');
 
