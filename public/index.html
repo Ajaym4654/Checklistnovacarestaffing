@@ -2096,6 +2096,11 @@
         }
 
         async function downloadCurrentModalPdf() {
+            if (!canReviewSubmittedChecklist()) {
+                showToast('Only Admin and Super Admin can preview or download submitted checklists.', 'error');
+                closeReviewModal();
+                return;
+            }
             if (!activeReviewSubmission) return;
 
             const element = document.getElementById('printable-pdf-content');
