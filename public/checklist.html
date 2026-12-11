@@ -113,13 +113,16 @@
                 <p class="text-xs sm:text-sm text-nova-100 leading-snug">Healthcare Professional Skill Portal</p>
             </div>
 
-            <div class="flex items-center space-x-3">
+            <div class="flex items-center space-x-2 sm:space-x-3">
                 <button onclick="showJobSelectionView()" id="tab-jobs-btn" class="px-3 py-1.5 rounded-md text-sm font-medium bg-nova-700 text-white hover:bg-nova-600 transition">
                     <i class="fa-solid fa-list-check mr-1"></i> Job Selection
                 </button>
-                <button onclick="openAdminModal()" id="tab-admin-btn" class="px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+                <button onclick="openAdminModal()" id="tab-admin-btn" class="hidden px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
                     <i class="fa-solid fa-lock mr-1"></i> Admin Portal
                 </button>
+                <a href="/" id="header-login-btn" class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-semibold bg-white text-nova-900 hover:bg-nova-50 transition">
+                    <i class="fa-solid fa-right-to-bracket mr-1"></i> Login
+                </a>
             </div>
         </div>
     </header>
@@ -1191,12 +1194,16 @@
         const publicMode = checklistParams.get('public') === '1';
 
         window.onload = async function() {
+            // Public visitors can browse and fill checklists without seeing admin controls.
+            document.getElementById('tab-admin-btn')?.classList.add('hidden');
+            document.getElementById('header-login-btn')?.classList.remove('hidden');
             document.getElementById('cand_date').value = formatUsDate(new Date().toISOString().slice(0, 10));
             await loadChecklistConfigs();
             renderJobCatalog();
             renderAdminTable();
             if (publicMode) {
                 document.getElementById('tab-admin-btn')?.classList.add('hidden');
+                document.getElementById('header-login-btn')?.classList.remove('hidden');
             } else {
                 document.getElementById('tab-admin-btn')?.classList.add('hidden');
                 const token=localStorage.getItem('ats_token');
@@ -1206,6 +1213,7 @@
                     if(!me.ok)throw new Error('Session expired');
                     window.novaCurrentUser=await me.json();
                     document.getElementById('tab-admin-btn')?.classList.toggle('hidden',window.novaCurrentUser.role==='recruiter');
+                    document.getElementById('header-login-btn')?.classList.add('hidden');
                     const header=document.querySelector('header');
                     if(header){const holder=document.createElement('div');holder.className='relative';holder.innerHTML='<button id="profile-menu-toggle" type="button" onclick="openProfileMenu()"><span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-nova-100 text-nova-800"><i class="fa-solid fa-user"></i></span><span class="hidden sm:inline">'+escapeHtml(window.novaCurrentUser.full_name||window.novaCurrentUser.username)+'</span><i class="fa-solid fa-chevron-down text-[10px]"></i></button>';header.querySelector('.max-w-7xl')?.appendChild(holder);document.getElementById('profile-menu-name').textContent=window.novaCurrentUser.full_name||window.novaCurrentUser.username;document.getElementById('profile-menu-meta').textContent=(window.novaCurrentUser.email||'')+' · '+window.novaCurrentUser.role;holder.appendChild(document.getElementById('profile-menu'));}
                 } catch {localStorage.removeItem('ats_token');localStorage.removeItem('nova_user');window.location.replace('/');return;}
@@ -1475,7 +1483,9 @@
             document.getElementById('portal-admin').classList.add('hidden');
             
             document.getElementById('tab-jobs-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-nova-700 text-white hover:bg-nova-600 transition";
-            document.getElementById('tab-admin-btn').className = "px-3 py-1.5 rounded-md text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition";
+            const canSeeAdmin = !!window.novaCurrentUser && window.novaCurrentUser.role !== 'recruiter' && !publicMode;
+            document.getElementById('tab-admin-btn')?.classList.toggle('hidden', !canSeeAdmin);
+            document.getElementById('header-login-btn')?.classList.toggle('hidden', !!window.novaCurrentUser);
             
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
