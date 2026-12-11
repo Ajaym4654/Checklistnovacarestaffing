@@ -118,5 +118,17 @@ app.get('/api/skill-checklists/permissions',auth,allow('superadmin','admin'),(re
 app.get('/api/skill-checklists/:id',auth,allow('superadmin','admin'),asyncRoute(async(req,res)=>{const q=await pool.query('SELECT id,candidate_name AS "candidateName",job_title AS "jobTitle",submission_data AS "submissionData",submitted_by AS "submittedBy",submitted_at AS "submittedAt" FROM skill_checklists WHERE id=$1',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Submission not found'});res.set('Cache-Control','no-store').json(q.rows[0])}));
 app.delete('/api/skill-checklists/:id',auth,asyncRoute(async(req,res)=>{if(req.user.role!=='superadmin'||!req.user.is_protected)return res.status(403).json({error:'Protected Super Admin access required'});const q=await pool.query('DELETE FROM skill_checklists WHERE id=$1 RETURNING id',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Submission not found'});await writeAudit(req,'Checklist submission deleted','Submission ID '+q.rows[0].id);res.json({success:true,id:q.rows[0].id})}));
 app.get('/api/health',asyncRoute(async(req,res)=>{await pool.query('SELECT 1');res.json({ok:true,database:'neon-postgresql'})}));
+// Serve the frontend directly from the same Node.js app for cPanel/Passenger hosting.
+const publicDirectory = new URL('./public/', import.meta.url);
+app.use(express.static(publicDirectory.pathname, {
+  etag: true,
+  maxAge: '1h',
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('service-worker.js') || filePath.endsWith('manifest.webmanifest')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
+
 app.use('/api',(err,req,res,next)=>{console.error(err);res.status(500).json({error:'Server error'});});
 export { app, initDatabase };
