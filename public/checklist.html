@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nova Cares Staffing - Healthcare Skill Checklist</title>
+    <meta name="theme-color" content="#2f756b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Nova Cares">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/webp" sizes="192x192" href="/nova-app-icon-192.webp">
+    <link rel="icon" type="image/webp" sizes="512x512" href="/nova-app-icon.webp">
+    <link rel="apple-touch-icon" href="/nova-app-icon-192.webp">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
@@ -224,7 +232,38 @@
         @media (prefers-reduced-motion:reduce) {
             *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; }
         }
-</style>
+
+        /* Larger, comfortable declaration control and mobile touch targets */
+        #cand_attest {
+            appearance:none; -webkit-appearance:none; flex:0 0 26px;
+            width:26px !important; height:26px !important; min-width:26px;
+            margin:2px 0 0 !important; border:2px solid #7da99d !important;
+            border-radius:7px !important; background:#fff !important;
+            display:inline-grid; place-content:center; cursor:pointer;
+            box-shadow:0 1px 2px rgba(20,70,60,.08);
+        }
+        #cand_attest:checked { background:#2f756b !important; border-color:#2f756b !important; }
+        #cand_attest:checked::before { content:""; width:7px; height:12px; border:solid #fff; border-width:0 2.5px 2.5px 0; transform:rotate(45deg); margin-top:-2px; }
+        label[for="cand_attest"] { font-size:14px !important; line-height:1.65 !important; cursor:pointer; }
+        #view-checklist-form input, #view-checklist-form select, #view-checklist-form textarea, #view-checklist-form button { touch-action:manipulation; }
+        #pwa-install-btn { white-space:nowrap; }
+        #pwa-install-modal { z-index:100; }
+        @media(max-width:640px) {
+            #cand_attest { width:30px !important; height:30px !important; flex-basis:30px; min-width:30px; }
+            label[for="cand_attest"] { font-size:14px !important; line-height:1.7 !important; }
+            #view-checklist-form section { scroll-margin-top:76px; }
+            header > div { height:auto !important; min-height:64px; padding-top:9px; padding-bottom:9px; gap:10px; flex-wrap:wrap; }
+            header > div > div:first-child { flex:1 1 100%; }
+            header > div > div:last-child { width:100%; justify-content:flex-start; flex-wrap:wrap; }
+            header > div > div:last-child button, header > div > div:last-child a { min-height:40px; }
+            #pwa-install-btn { margin-left:auto; }
+            main { padding-left:12px !important; padding-right:12px !important; }
+            #view-checklist-form .skills-grid-two-col { gap:8px !important; }
+            #view-checklist-form .skills-grid-two-col button { min-height:34px; }
+        }
+        @media(max-width:360px) { #view-checklist-form .skills-grid-two-col { grid-template-columns:minmax(0,1fr) !important; } }
+
+    </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
@@ -248,12 +287,24 @@
                 <a href="/login.html" id="header-login-btn" class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-semibold bg-white text-nova-900 hover:bg-nova-50 transition">
                     <i class="fa-solid fa-right-to-bracket mr-1"></i> Login
                 </a>
+                <button type="button" id="pwa-install-btn" class="hidden inline-flex items-center px-3 py-1.5 rounded-md text-sm font-semibold bg-emerald-700 text-white hover:bg-emerald-800 transition" onclick="handlePwaInstall()">
+                    <i class="fa-solid fa-download mr-1"></i> Install App
+                </button>
             </div>
         </div>
     </header>
 
     <!-- NOTIFICATION ALERT BANNER -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col space-y-2 no-print"></div>
+
+    <div id="pwa-install-modal" class="fixed inset-0 hidden items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle">
+        <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-slate-50"><img src="/nova-app-icon-192.webp" alt="Nova Cares app icon" class="h-full w-full object-cover"></div>
+            <h2 id="pwaInstallTitle" class="text-center text-xl font-bold text-slate-800">Install Nova Cares App</h2>
+            <p id="pwaInstallInstructions" class="mt-2 text-center text-sm leading-6 text-slate-600">Add the portal to your device for a convenient app-like experience.</p>
+            <button type="button" onclick="closePwaInstallHelp()" class="mt-5 w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800">Got it</button>
+        </div>
+    </div>
 
     <!-- MAIN CONTAINER -->
     <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
@@ -2667,6 +2718,50 @@
             logClientActivity('Submissions data exported','JSON export of '+currentSubmissions.length+' submission(s)');
         }
 
+
+
+        // PWA install support for Chromium browsers and iOS/Safari guidance.
+        let deferredPwaInstallPrompt = null;
+        function isPwaAlreadyInstalled() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+        function showPwaInstallButton() {
+            const button = document.getElementById('pwa-install-btn');
+            if (button && !isPwaAlreadyInstalled()) button.classList.remove('hidden');
+        }
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault();
+            deferredPwaInstallPrompt = event;
+            showPwaInstallButton();
+        });
+        window.addEventListener('appinstalled', () => {
+            deferredPwaInstallPrompt = null;
+            document.getElementById('pwa-install-btn')?.classList.add('hidden');
+            showToast('Nova Cares App installed successfully.', 'success');
+        });
+        function handlePwaInstall() {
+            if (isPwaAlreadyInstalled()) { document.getElementById('pwa-install-btn')?.classList.add('hidden'); return; }
+            if (deferredPwaInstallPrompt) {
+                deferredPwaInstallPrompt.prompt();
+                deferredPwaInstallPrompt.userChoice.finally(() => { deferredPwaInstallPrompt = null; });
+                return;
+            }
+            const modal = document.getElementById('pwa-install-modal');
+            const instructions = document.getElementById('pwaInstallInstructions');
+            const ua = navigator.userAgent || '';
+            if (/iphone|ipad|ipod/i.test(ua)) instructions.textContent = 'In Safari, tap the Share button, scroll down and choose “Add to Home Screen”, then tap Add.';
+            else if (/android/i.test(ua)) instructions.textContent = 'Open this website in Chrome, tap the three-dot menu, then choose “Install app” or “Add to Home screen”.';
+            else instructions.textContent = 'In Chrome or Edge, open the browser menu and choose “Install Nova Cares” or “Install this site as an app”.';
+            modal?.classList.remove('hidden'); modal?.classList.add('flex');
+        }
+        function closePwaInstallHelp() {
+            const modal = document.getElementById('pwa-install-modal');
+            modal?.classList.add('hidden'); modal?.classList.remove('flex');
+        }
+        if (!isPwaAlreadyInstalled() && /iphone|ipad|ipod/i.test(navigator.userAgent || '')) showPwaInstallButton();
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(error => console.warn('PWA service worker registration failed:', error)));
+        }
 
     </script>
 </body>
