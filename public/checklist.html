@@ -36,6 +36,31 @@
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
 
+        /* Refined light clinical palette for the public specialty selection page */
+        body { background:#f6faf9; }
+        header.bg-nova-900 { background:#ffffff !important; color:#164e4a !important; border-bottom:1px solid #dcebe8; box-shadow:0 2px 10px rgba(15,70,65,.045) !important; }
+        header.bg-nova-900 .text-white { color:#164e4a !important; }
+        header.bg-nova-900 .bg-nova-500\/30 { background:#e8f5f2 !important; color:#28766e !important; border-color:#cce5df !important; }
+        #view-job-selection { background:transparent; }
+        #view-job-selection h1, #view-job-selection h2 { color:#173f3b; }
+        #view-job-selection .bg-white { box-shadow:0 2px 12px rgba(28,75,68,.045); }
+        #view-job-selection #jobSearchInput { border:1px solid #d5e5e1; background:#fff; color:#294b47; }
+        #view-job-selection #jobSearchInput:focus { border-color:#75b8aa; box-shadow:0 0 0 3px rgba(104,173,157,.14); }
+        #view-job-selection #filter-all, #view-job-selection #filter-nursing, #view-job-selection #filter-allied { background:#fff !important; color:#526b67 !important; border:1px solid #d8e7e3; box-shadow:none !important; }
+        #view-job-selection #filter-all:hover, #view-job-selection #filter-nursing:hover, #view-job-selection #filter-allied:hover { background:#f0f8f6 !important; border-color:#a9cec4; color:#286c62 !important; }
+        #view-job-selection #filter-all[aria-pressed="true"], #view-job-selection #filter-nursing[aria-pressed="true"], #view-job-selection #filter-allied[aria-pressed="true"] { background:#e7f4f0 !important; border-color:#9fc9bd !important; color:#24685e !important; }
+        #view-job-selection #job-cards-container > div { background:linear-gradient(180deg,#ffffff 0%,#fbfefd 100%); border:1px solid #dceae6; border-radius:14px; box-shadow:0 2px 9px rgba(30,75,68,.045); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+        #view-job-selection #job-cards-container > div:hover { transform:translateY(-2px); border-color:#a9cec4; box-shadow:0 9px 22px rgba(30,75,68,.09); }
+        #view-job-selection #job-cards-container h3 { color:#244b45; }
+        #view-job-selection #job-cards-container p { color:#647b76; }
+        #view-job-selection #job-cards-container .bg-blue-50 { background:#eaf5f2 !important; color:#34766b !important; border-color:#cce4dd !important; }
+        #view-job-selection #job-cards-container .bg-emerald-50 { background:#eef7f3 !important; color:#3d7867 !important; border-color:#d3e9df !important; }
+        #view-job-selection #job-cards-container button[onclick^="selectJobAndOpenForm"] { background:#397f73 !important; color:#fff !important; border:1px solid #397f73; box-shadow:0 2px 5px rgba(57,127,115,.12) !important; }
+        #view-job-selection #job-cards-container button[onclick^="selectJobAndOpenForm"]:hover { background:#2e6e64 !important; }
+        #view-job-selection #job-cards-container button[onclick^="copyChecklistLink"] { background:#f2f8f6; color:#3c6f66; border:1px solid #cfe2dc; }
+        #view-job-selection #job-cards-container button[onclick^="copyChecklistLink"]:hover { background:#e8f3ef; border-color:#a9cec4; }
+        @media(max-width:640px) { #view-job-selection #job-cards-container { gap:12px; } #view-job-selection #job-cards-container > div { padding:15px; } }
+
         /* Two column layout with divider */
         .skills-grid-two-col {
             display: grid;
@@ -161,13 +186,13 @@
 
                 <!-- Category Tabs -->
                 <div class="flex items-center space-x-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-                    <button onclick="setCategoryFilter('all')" id="filter-all" class="px-4 py-2 rounded-lg text-xs font-semibold bg-nova-800 text-white shadow">
+                    <button onclick="setCategoryFilter('all')" id="filter-all" aria-pressed="true" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
                         All Positions
                     </button>
-                    <button onclick="setCategoryFilter('nursing')" id="filter-nursing" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <button onclick="setCategoryFilter('nursing')" id="filter-nursing" aria-pressed="false" class="px-4 py-2 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-teal-50">
                         <i class="fa-solid fa-user-nurse mr-1"></i> Nursing
                     </button>
-                    <button onclick="setCategoryFilter('allied')" id="filter-allied" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    <button onclick="setCategoryFilter('allied')" id="filter-allied" aria-pressed="false" class="px-4 py-2 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-teal-50">
                         <i class="fa-solid fa-heart-pulse mr-1"></i> Allied Health
                     </button>
                 </div>
@@ -1449,9 +1474,11 @@
                 const btn = document.getElementById(`filter-${c}`);
                 if(btn) {
                     if(c === cat) {
-                        btn.className = "px-4 py-2 rounded-lg text-xs font-semibold bg-nova-800 text-white shadow";
+                        btn.className = "px-4 py-2 rounded-lg text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200";
+                        btn.setAttribute('aria-pressed', 'true');
                     } else {
-                        btn.className = "px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200";
+                        btn.className = "px-4 py-2 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-teal-50";
+                        btn.setAttribute('aria-pressed', 'false');
                     }
                 }
             });
