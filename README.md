@@ -36,3 +36,22 @@ Run `npm install`, set the same environment variables in a local `.env` (never c
 - Public visitors: submit a checklist without an account and access the PDF review/download flow.
 
 Never commit database credentials, passwords, or `.env` files. Neon is the persistent database; do not rely on local filesystem writes.
+
+
+## cPanel deployment (Node.js Application)
+
+This project can run on cPanel only when the hosting account provides **Setup Node.js App / Application Manager** with Node.js 20 or newer.
+
+1. Create a subdomain: `checklist.novacarestaffing.com`. Set its document root/application URL to the Node.js application configured for this portal.
+2. Create a Node.js application with Node.js 20+, production mode, application root set to a private folder such as `checklist-app`, application URL set to `https://checklist.novacarestaffing.com/`, and startup file `app.js`.
+3. Upload the repository application files into the application root, including `app.js`, `server.mjs`, `package.json`, and the complete `public/` folder. Do not upload a `.env` file containing secrets into a public web directory.
+4. Run `npm install` using cPanel's application terminal / Run NPM Install action.
+5. Configure these application environment variables in cPanel:
+   - `DATABASE_URL`: Neon PostgreSQL pooled connection string (SSL enabled).
+   - `SESSION_SECRET`: a unique random secret of at least 32 characters.
+   - `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD`, `SUPERADMIN_EMAIL`: protected main Super Admin bootstrap values. Use the existing account's username/password so the application does not create a duplicate account.
+6. Restart the Node.js application in cPanel.
+7. In cPanel Zone Editor, point `checklist.novacarestaffing.com` to the hosting server's IP (or the exact CNAME/A record specified by the host). Enable AutoSSL/Let's Encrypt for the subdomain.
+8. Verify `https://checklist.novacarestaffing.com/api/health` returns `ok: true` and `database: neon-postgresql`, then test login and a public checklist submission.
+
+**Important:** Do not change or recreate the Neon database when moving hosting. The app must use the existing Neon `DATABASE_URL` to retain current users, skill configurations, submissions, and audit history. Never place secrets in GitHub or a publicly accessible folder.
