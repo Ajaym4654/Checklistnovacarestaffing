@@ -246,7 +246,19 @@
         #cand_attest:checked::before { content:""; width:7px; height:12px; border:solid #fff; border-width:0 2.5px 2.5px 0; transform:rotate(45deg); margin-top:-2px; }
         label[for="cand_attest"] { font-size:14px !important; line-height:1.65 !important; cursor:pointer; }
         #view-checklist-form input, #view-checklist-form select, #view-checklist-form textarea, #view-checklist-form button { touch-action:manipulation; }
-        #pwa-install-btn { white-space:nowrap; }
+        #pwa-install-btn {
+            white-space:nowrap;
+            color:#245e55 !important;
+            background:linear-gradient(135deg,#e5f5ef,#ccebe0) !important;
+            border:1px solid #a9d8c9 !important;
+            box-shadow:0 2px 7px rgba(36,94,85,.10);
+        }
+        #pwa-install-btn:hover { background:linear-gradient(135deg,#d4eee4,#b8e1d2) !important; box-shadow:0 4px 12px rgba(36,94,85,.16); }
+        #pwa-install-modal .pwa-install-primary {
+            background:linear-gradient(135deg,#2f8a78,#246e62);
+            box-shadow:0 5px 14px rgba(36,110,98,.2);
+        }
+        #pwa-install-modal .pwa-install-primary:hover { background:linear-gradient(135deg,#287968,#1d6258); }
         #pwa-install-modal { z-index:100; }
         @media(max-width:640px) {
             #cand_attest { width:30px !important; height:30px !important; flex-basis:30px; min-width:30px; }
@@ -297,12 +309,19 @@
     <!-- NOTIFICATION ALERT BANNER -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col space-y-2 no-print"></div>
 
-    <div id="pwa-install-modal" class="fixed inset-0 hidden items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle">
-        <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-slate-50"><img src="/nova-app-icon-192.webp" alt="Nova Cares app icon" class="h-full w-full object-cover"></div>
+    <div id="pwa-install-modal" class="fixed inset-0 hidden items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle">
+        <div class="relative w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-100 bg-white p-6 shadow-2xl">
+            <button type="button" onclick="closePwaInstallHelp()" aria-label="Close install popup" class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
+            <div class="mx-auto mb-4 h-20 w-20 overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50 shadow-sm">
+                <img src="/nova-app-icon-192.webp" alt="Nova Cares app icon" class="h-full w-full object-cover">
+            </div>
             <h2 id="pwaInstallTitle" class="text-center text-xl font-bold text-slate-800">Install Nova Cares App</h2>
-            <p id="pwaInstallInstructions" class="mt-2 text-center text-sm leading-6 text-slate-600">Add the portal to your device for a convenient app-like experience.</p>
-            <button type="button" onclick="closePwaInstallHelp()" class="mt-5 w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800">Got it</button>
+            <p class="mt-1 text-center text-sm font-medium text-emerald-700">Your clinical skill portal, right on your device.</p>
+            <p id="pwaInstallInstructions" class="mt-3 text-center text-sm leading-6 text-slate-600">Install the app for quick access and a convenient full-screen experience.</p>
+            <button type="button" id="pwa-install-confirm" onclick="confirmPwaInstall()" class="pwa-install-primary mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white">
+                <i class="fa-solid fa-download"></i> Install Now
+            </button>
+            <button type="button" onclick="closePwaInstallHelp()" class="mt-2 min-h-10 w-full rounded-xl px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50">Maybe Later</button>
         </div>
     </div>
 
@@ -2740,19 +2759,36 @@
             showToast('Nova Cares App installed successfully.', 'success');
         });
         function handlePwaInstall() {
-            if (isPwaAlreadyInstalled()) { document.getElementById('pwa-install-btn')?.classList.add('hidden'); return; }
-            if (deferredPwaInstallPrompt) {
-                deferredPwaInstallPrompt.prompt();
-                deferredPwaInstallPrompt.userChoice.finally(() => { deferredPwaInstallPrompt = null; });
+            if (isPwaAlreadyInstalled()) {
+                document.getElementById('pwa-install-btn')?.classList.add('hidden');
                 return;
             }
-            const modal = document.getElementById('pwa-install-modal');
             const instructions = document.getElementById('pwaInstallInstructions');
             const ua = navigator.userAgent || '';
-            if (/iphone|ipad|ipod/i.test(ua)) instructions.textContent = 'In Safari, tap the Share button, scroll down and choose “Add to Home Screen”, then tap Add.';
-            else if (/android/i.test(ua)) instructions.textContent = 'Open this website in Chrome, tap the three-dot menu, then choose “Install app” or “Add to Home screen”.';
-            else instructions.textContent = 'In Chrome or Edge, open the browser menu and choose “Install Nova Cares” or “Install this site as an app”.';
-            modal?.classList.remove('hidden'); modal?.classList.add('flex');
+            if (deferredPwaInstallPrompt) {
+                instructions.textContent = 'Tap Install Now below to add Nova Cares to your device.';
+            } else if (/iphone|ipad|ipod/i.test(ua)) {
+                instructions.textContent = 'In Safari, tap the Share button, scroll down and choose “Add to Home Screen”, then tap Add.';
+                document.getElementById('pwa-install-confirm')?.classList.add('hidden');
+            } else if (/android/i.test(ua)) {
+                instructions.textContent = 'Open this website in Chrome, tap the three-dot menu, then choose “Install app” or “Add to Home screen”.';
+                document.getElementById('pwa-install-confirm')?.classList.add('hidden');
+            } else {
+                instructions.textContent = 'Open the Chrome or Edge browser menu and choose “Install Nova Cares” or “Install this site as an app”.';
+                document.getElementById('pwa-install-confirm')?.classList.add('hidden');
+            }
+            const modal = document.getElementById('pwa-install-modal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+        function confirmPwaInstall() {
+            if (!deferredPwaInstallPrompt) return;
+            const promptEvent = deferredPwaInstallPrompt;
+            promptEvent.prompt();
+            promptEvent.userChoice.then(choice => {
+                deferredPwaInstallPrompt = null;
+                if (choice?.outcome === 'accepted') closePwaInstallHelp();
+            }).catch(() => { deferredPwaInstallPrompt = null; });
         }
         function closePwaInstallHelp() {
             const modal = document.getElementById('pwa-install-modal');
