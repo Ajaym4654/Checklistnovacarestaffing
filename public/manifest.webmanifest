@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "Nova Cares Staffing - Clinical Skill Checklist",
+  "short_name": "Nova Cares",
+  "description": "Nova Cares Healthcare Professional Clinical Skill Assessment Portal",
+  "start_url": "/checklist.html?public=1",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f6faf9",
+  "theme_color": "#2f756b",
+  "categories": ["medical", "business", "productivity"],
+  "icons": [
+    {
+      "src": "/nova-app-icon-192.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "/nova-app-icon.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
+}
