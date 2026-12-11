@@ -2,6 +2,7 @@ import express from 'express';
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import path from 'node:path';
 
 const app=express(); const {Pool}=pg;
 if(!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required (Neon PostgreSQL).');
@@ -119,8 +120,8 @@ app.get('/api/skill-checklists/:id',auth,allow('superadmin','admin'),asyncRoute(
 app.delete('/api/skill-checklists/:id',auth,asyncRoute(async(req,res)=>{if(req.user.role!=='superadmin'||!req.user.is_protected)return res.status(403).json({error:'Protected Super Admin access required'});const q=await pool.query('DELETE FROM skill_checklists WHERE id=$1 RETURNING id',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Submission not found'});await writeAudit(req,'Checklist submission deleted','Submission ID '+q.rows[0].id);res.json({success:true,id:q.rows[0].id})}));
 app.get('/api/health',asyncRoute(async(req,res)=>{await pool.query('SELECT 1');res.json({ok:true,database:'neon-postgresql'})}));
 // Serve the frontend directly from the same Node.js app for cPanel/Passenger hosting.
-const publicDirectory = new URL('./public/', import.meta.url);
-app.use(express.static(publicDirectory.pathname, {
+const publicDirectory = path.resolve(process.cwd(), 'public');
+app.use(express.static(publicDirectory, {
   etag: true,
   maxAge: '1h',
   setHeaders(res, filePath) {
