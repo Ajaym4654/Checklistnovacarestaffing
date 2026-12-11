@@ -1191,7 +1191,7 @@
         let activeReviewSubmission = null;
         const checklistParams = new URLSearchParams(window.location.search);
         const candidateToken = null;
-        const publicMode = checklistParams.get('public') === '1';
+        const publicMode = checklistParams.get('public') === '1' || (window.location.pathname === '/' && checklistParams.get('staff') !== '1');
 
         window.onload = async function() {
             // Public visitors can browse and fill checklists without seeing admin controls.
