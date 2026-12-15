@@ -2388,6 +2388,20 @@
             }
         }
 
+        function openReviewSubmission(id) {
+            const submission = currentSubmissions.find(item => String(item.id) === String(id));
+            if (!submission) {
+                showToast('This checklist response could not be found. Refresh the submissions list and try again.', 'error');
+                return;
+            }
+            try {
+                openReviewPdfModal(submission);
+            } catch (error) {
+                console.error('Checklist review failed for submission ' + id + ':', error);
+                showToast(error.message || 'This checklist could not be opened. The saved response has not been changed.', 'error');
+            }
+        }
+
         function renderAdminTable() {
             const tbody = document.getElementById('admin-submissions-tbody');
             if(currentSubmissions.length === 0) {
@@ -2412,7 +2426,7 @@
                         <div>Ref 2: ${formatUsDate(sub.references[1]?.fromDate)} - ${formatUsDate(sub.references[1]?.toDate)}</div>
                     </td>
                     <td class="p-3 text-right">
-                        <button onclick='openReviewPdfModal(${JSON.stringify(sub)})' class="px-2.5 py-1 bg-nova-600 hover:bg-nova-700 text-white rounded text-xs font-semibold">
+                        <button onclick="openReviewSubmission(${Number(sub.id)})" class="px-2.5 py-1 bg-nova-600 hover:bg-nova-700 text-white rounded text-xs font-semibold">
                             <i class="fa-solid fa-eye mr-1"></i> Review Full Checklist
                         </button>
                         ${isSuperAdmin() && sub.id != null ? `
