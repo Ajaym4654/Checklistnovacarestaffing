@@ -2123,6 +2123,7 @@
 
             container.innerHTML = html;
             document.getElementById('reviewPdfModal').classList.remove('hidden');
+            logClientActivity('Viewed Checklist', 'Candidate: '+(subData.candidate?.fullName||'Unknown')+'; Job: '+(subData.job?.title||'Unknown')+'; Submission ID: '+subData.id);
         }
 
         function renderPdfSkillColumn(items) {
@@ -2337,7 +2338,7 @@
                     pagebreak: { mode: [] }
                 }).from(clone).save();
 
-                await logClientActivity("Checklist PDF downloaded", "Candidate: "+(activeReviewSubmission.candidate?.fullName||"Unknown")+"; Job: "+(activeReviewSubmission.job?.title||"Unknown"));
+                await logClientActivity("Downloaded Checklist PDF", "Candidate: "+(activeReviewSubmission.candidate?.fullName||"Unknown")+"; Job: "+(activeReviewSubmission.job?.title||"Unknown")+"; Submission ID: "+activeReviewSubmission.id);
                 showToast("Checklist PDF downloaded.", "success");
             } catch (error) {
                 console.error("Checklist PDF download failed:", error);
@@ -2456,7 +2457,7 @@
             ua=String(ua||'Unknown');
             const os=/Windows NT/i.test(ua)?'Windows':/Mac OS X/i.test(ua)?'macOS':/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iOS':/Linux/i.test(ua)?'Linux':'Unknown OS';
             const browser=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'Other browser';
-            return os+' · '+browser+' · '+ua.slice(0,100);
+            return os+' · '+browser;
         }
         async function loadAuditLogs(page=1){
             auditPage=Math.max(1,page);const body=document.getElementById('audit-logs-tbody');if(!body)return;
