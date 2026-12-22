@@ -644,7 +644,7 @@
                         <button id="legacy-import-open" type="button" onclick="openLegacyImportModal()" class="hidden px-3 py-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg text-xs font-semibold flex items-center">
                             <i class="fa-solid fa-cloud-arrow-down mr-1.5"></i> Import Old ATS Responses
                         </button>
-                        <button onclick="exportAllSubmissions()" class="px-3 py-2 bg-nova-700 hover:bg-nova-600 rounded-lg text-xs font-semibold flex items-center">
+                        <button id="export-submissions-btn" onclick="exportAllSubmissions()" class="hidden px-3 py-2 bg-nova-700 hover:bg-nova-600 rounded-lg text-xs font-semibold flex items-center">
                             <i class="fa-solid fa-download mr-1.5"></i> Export Submissions Data
                         </button>
                     </div>
@@ -1433,6 +1433,7 @@
                     const me=await fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
                     if(!me.ok)throw new Error('Session expired');
                     window.novaCurrentUser=await me.json();
+                    document.getElementById('export-submissions-btn')?.classList.toggle('hidden', !(window.novaCurrentUser.role === 'superadmin' && window.novaCurrentUser.is_protected === true));
                     document.getElementById('tab-admin-btn')?.classList.toggle('hidden',window.novaCurrentUser.role==='recruiter');
                     document.getElementById('header-login-btn')?.classList.add('hidden');
                     const header=document.querySelector('header');
@@ -2742,6 +2743,10 @@
         }
 
         function exportAllSubmissions() {
+            if (!(window.novaCurrentUser?.role === 'superadmin' && window.novaCurrentUser?.is_protected === true)) {
+                showToast('Only the protected Super Admin can export submissions.', 'error');
+                return;
+            }
             if (!Array.isArray(currentSubmissions) || currentSubmissions.length === 0) {
                 showToast('There are no submissions to export.', 'error');
                 return;
