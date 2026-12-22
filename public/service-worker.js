@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nova-cares-shell-v1';
+const CACHE_NAME = 'nova-cares-shell-v2';
 const APP_SHELL = [
   '/',
   '/checklist.html',
