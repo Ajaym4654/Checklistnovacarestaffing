@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- JSZip & FileSaver for source code download -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
     <!-- html2pdf for full PDF rendering -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -2742,14 +2743,92 @@
         }
 
         function exportAllSubmissions() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentSubmissions, null, 2));
-            const downloadAnchor = document.createElement('a');
-            downloadAnchor.setAttribute("href", dataStr);
-            downloadAnchor.setAttribute("download", `NovaCare_Submissions_${Date.now()}.json`);
-            document.body.appendChild(downloadAnchor);
-            downloadAnchor.click();
-            downloadAnchor.remove();
-            logClientActivity('Submissions data exported','JSON export of '+currentSubmissions.length+' submission(s)');
+            if (!Array.isArray(currentSubmissions) || currentSubmissions.length === 0) {
+                showToast('There are no submissions to export.', 'error');
+                return;
+            }
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel export library could not load. Please refresh and try again.', 'error');
+                return;
+            }
+
+            const clean = value => value === null || value === undefined ? '' : String(value);
+            const dateText = value => {
+                if (!value) return '';
+                const date = new Date(value);
+                return Number.isNaN(date.getTime()) ? clean(value) : date.toLocaleString('en-US');
+            };
+            const submissions = currentSubmissions.map((sub, index) => {
+                const candidate = sub.candidate || {};
+                const job = sub.job || {};
+                const refs = Array.isArray(sub.references) ? sub.references : [];
+                const attestation = sub.attestation || {};
+                return {
+                    'Ref ID': clean(sub.id || sub.refId || index + 1),
+                    'Candidate Name': clean(candidate.fullName || sub.candidateName),
+                    'Email': clean(candidate.email),
+                    'Phone': clean(candidate.phone),
+                    'Emergency Contact': clean(candidate.emergencyContactNumber),
+                    'Date of Birth': clean(candidate.dateOfBirth),
+                    'Address': clean(candidate.address),
+                    'Job Title': clean(job.title || sub.jobTitle || sub.job_title),
+                    'Specialty / Category': clean(job.badge || job.category || sub.specialty),
+                    'Submitted Date & Time': dateText(sub.submittedAt || sub.submitted_at),
+                    'Reference 1 Name': clean(refs[0]?.name),
+                    'Reference 1 Facility': clean(refs[0]?.facility),
+                    'Reference 1 Title': clean(refs[0]?.title),
+                    'Reference 1 Phone': clean(refs[0]?.phone),
+                    'Reference 1 From': clean(refs[0]?.fromDate),
+                    'Reference 1 To': clean(refs[0]?.toDate),
+                    'Reference 2 Name': clean(refs[1]?.name),
+                    'Reference 2 Facility': clean(refs[1]?.facility),
+                    'Reference 2 Title': clean(refs[1]?.title),
+                    'Reference 2 Phone': clean(refs[1]?.phone),
+                    'Reference 2 From': clean(refs[1]?.fromDate),
+                    'Reference 2 To': clean(refs[1]?.toDate),
+                    'Attestation Signed By': clean(attestation.signedBy),
+                    'Attestation Date': clean(attestation.date)
+                };
+            });
+
+            const ratings = [];
+            currentSubmissions.forEach((sub, index) => {
+                const candidate = sub.candidate || {};
+                const job = sub.job || {};
+                (Array.isArray(sub.ratings) ? sub.ratings : []).forEach(item => {
+                    ratings.push({
+                        'Ref ID': clean(sub.id || sub.refId || index + 1),
+                        'Candidate Name': clean(candidate.fullName || sub.candidateName),
+                        'Job Title': clean(job.title || sub.jobTitle || sub.job_title),
+                        'Section': clean(item.section),
+                        'Skill / Competency': clean(item.skill),
+                        'Rating': clean(item.score),
+                        'Rating Description': clean(item.scoreLabel)
+                    });
+                });
+            });
+
+            const workbook = XLSX.utils.book_new();
+            const submissionSheet = XLSX.utils.json_to_sheet(submissions);
+            submissionSheet['!cols'] = [
+                {wch:12},{wch:25},{wch:30},{wch:17},{wch:19},{wch:15},{wch:38},{wch:22},{wch:22},{wch:23},
+                {wch:22},{wch:25},{wch:20},{wch:17},{wch:15},{wch:15},{wch:22},{wch:25},{wch:20},{wch:17},
+                {wch:15},{wch:15},{wch:24},{wch:16}
+            ];
+            submissionSheet['!autofilter'] = { ref: XLSX.utils.encode_range(XLSX.utils.decode_range(submissionSheet['!ref'])) };
+            submissionSheet['!freeze'] = { xSplit: 1, ySplit: 1 };
+            XLSX.utils.book_append_sheet(workbook, submissionSheet, 'Submissions');
+
+            const ratingSheet = XLSX.utils.json_to_sheet(ratings.length ? ratings : [{
+                'Ref ID':'','Candidate Name':'','Job Title':'','Section':'','Skill / Competency':'','Rating':'','Rating Description':''
+            }]);
+            ratingSheet['!cols'] = [{wch:12},{wch:25},{wch:22},{wch:24},{wch:55},{wch:10},{wch:28}];
+            ratingSheet['!autofilter'] = { ref: XLSX.utils.encode_range(XLSX.utils.decode_range(ratingSheet['!ref'])) };
+            ratingSheet['!freeze'] = { xSplit: 1, ySplit: 1 };
+            XLSX.utils.book_append_sheet(workbook, ratingSheet, 'Skill Ratings');
+
+            XLSX.writeFile(workbook, 'NovaCares_Submissions_' + new Date().toISOString().slice(0,10) + '.xlsx');
+            logClientActivity('Submissions data exported', 'Excel workbook export: ' + currentSubmissions.length + ' submission(s), ' + ratings.length + ' skill rating(s)');
         }
 
 
