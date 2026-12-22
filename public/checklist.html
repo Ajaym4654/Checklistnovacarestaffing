@@ -644,7 +644,7 @@
                         <button id="legacy-import-open" type="button" onclick="openLegacyImportModal()" class="hidden px-3 py-2 bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg text-xs font-semibold flex items-center">
                             <i class="fa-solid fa-cloud-arrow-down mr-1.5"></i> Import Old ATS Responses
                         </button>
-                        <button onclick="exportAllSubmissions()" class="px-3 py-2 bg-nova-700 hover:bg-nova-600 rounded-lg text-xs font-semibold flex items-center">
+                        <button id="export-submissions-btn" onclick="exportAllSubmissions()" class="hidden px-3 py-2 bg-nova-700 hover:bg-nova-600 rounded-lg text-xs font-semibold flex items-center">
                             <i class="fa-solid fa-download mr-1.5"></i> Export Submissions Data
                         </button>
                     </div>
@@ -1428,6 +1428,7 @@
                     const me=await fetch('/api/auth/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
                     if(!me.ok)throw new Error('Session expired');
                     window.novaCurrentUser=await me.json();
+                    document.getElementById('export-submissions-btn')?.classList.toggle('hidden', !(window.novaCurrentUser.role === 'superadmin' && window.novaCurrentUser.is_protected === true));
                     document.getElementById('tab-admin-btn')?.classList.toggle('hidden',window.novaCurrentUser.role==='recruiter');
                     document.getElementById('header-login-btn')?.classList.add('hidden');
                     const header=document.querySelector('header');
@@ -2737,16 +2738,57 @@
         }
 
         function exportAllSubmissions() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentSubmissions, null, 2));
-            const downloadAnchor = document.createElement('a');
-            downloadAnchor.setAttribute("href", dataStr);
-            downloadAnchor.setAttribute("download", `NovaCare_Submissions_${Date.now()}.json`);
-            document.body.appendChild(downloadAnchor);
-            downloadAnchor.click();
-            downloadAnchor.remove();
-            logClientActivity('Submissions data exported','JSON export of '+currentSubmissions.length+' submission(s)');
-        }
+            if (!(window.novaCurrentUser?.role === 'superadmin' && window.novaCurrentUser?.is_protected === true)) {
+                showToast('Only the protected Super Admin can export submissions.', 'error');
+                return;
+            }
+            if (!Array.isArray(currentSubmissions) || currentSubmissions.length === 0) {
+                showToast('There are no submissions to export.', 'error');
+                return;
+            }
 
+            const clean = value => value === null || value === undefined ? '' : String(value);
+            const dateText = value => {
+                if (!value) return '';
+                const date = new Date(value);
+                return Number.isNaN(date.getTime()) ? clean(value) : date.toLocaleString('en-US');
+            };
+            const xmlEscape = value => clean(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+            const makeSheet = (name, headers, rows) => {
+                const rowXml = [headers, ...rows].map((row, index) =>
+                    '<Row>' + row.map(value => '<Cell' + (index === 0 ? ' ss:StyleID="Header"' : '') + '><Data ss:Type="String">' + xmlEscape(value) + '</Data></Cell>').join('') + '</Row>'
+                ).join('');
+                return '<Worksheet ss:Name="' + xmlEscape(name) + '"><Table>' + rowXml +
+                    '</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet>';
+            };
+
+            const submissionHeaders = ['Ref ID','Candidate Name','Email','Phone','Emergency Contact','Date of Birth','Address','Job Title','Specialty / Category','Submitted Date & Time','Reference 1 Name','Reference 1 Facility','Reference 1 Title','Reference 1 Phone','Reference 1 From','Reference 1 To','Reference 2 Name','Reference 2 Facility','Reference 2 Title','Reference 2 Phone','Reference 2 From','Reference 2 To','Attestation Signed By','Attestation Date'];
+            const submissionRows = currentSubmissions.map((sub, index) => {
+                const c = sub.candidate || {}, j = sub.job || {}, refs = Array.isArray(sub.references) ? sub.references : [], a = sub.attestation || {};
+                return [sub.id || sub.refId || index + 1,c.fullName || sub.candidateName,c.email,c.phone,c.emergencyContactNumber,c.dateOfBirth,c.address,j.title || sub.jobTitle || sub.job_title,j.badge || j.category || sub.specialty,dateText(sub.submittedAt || sub.submitted_at),refs[0]?.name,refs[0]?.facility,refs[0]?.title,refs[0]?.phone,refs[0]?.fromDate,refs[0]?.toDate,refs[1]?.name,refs[1]?.facility,refs[1]?.title,refs[1]?.phone,refs[1]?.fromDate,refs[1]?.toDate,a.signedBy,a.date].map(clean);
+            });
+            const ratingHeaders = ['Ref ID','Candidate Name','Job Title','Section','Skill / Competency','Rating','Rating Description'];
+            const ratingRows = [];
+            currentSubmissions.forEach((sub, index) => {
+                const c = sub.candidate || {}, j = sub.job || {};
+                (Array.isArray(sub.ratings) ? sub.ratings : []).forEach(item => ratingRows.push([clean(sub.id || sub.refId || index + 1),clean(c.fullName || sub.candidateName),clean(j.title || sub.jobTitle || sub.job_title),clean(item.section),clean(item.skill),clean(item.score),clean(item.scoreLabel)]));
+            });
+            const workbook = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>' +
+                '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+                '<Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="10"/></Style><Style ss:ID="Header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#174A5B" ss:Pattern="Solid"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style></Styles>' +
+                makeSheet('Submissions', submissionHeaders, submissionRows) + makeSheet('Skill Ratings', ratingHeaders, ratingRows) + '</Workbook>';
+            const blob = new Blob([workbook], { type: 'application/vnd.ms-excel' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'NovaCares_Submissions_' + new Date().toISOString().slice(0, 10) + '.xls';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            logClientActivity('Submissions data exported', 'Excel workbook (.xls): ' + currentSubmissions.length + ' submissions; ' + ratingRows.length + ' skill ratings');
+            showToast('Excel workbook downloaded successfully.', 'success');
+        }
 
 
         // PWA install support for Chromium browsers and iOS/Safari guidance.
