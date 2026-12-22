@@ -2747,10 +2747,6 @@
                 showToast('There are no submissions to export.', 'error');
                 return;
             }
-            if (typeof XLSX === 'undefined') {
-                showToast('Excel export library could not load. Please refresh and try again.', 'error');
-                return;
-            }
 
             const clean = value => value === null || value === undefined ? '' : String(value);
             const dateText = value => {
@@ -2758,79 +2754,78 @@
                 const date = new Date(value);
                 return Number.isNaN(date.getTime()) ? clean(value) : date.toLocaleString('en-US');
             };
-            const submissions = currentSubmissions.map((sub, index) => {
+            const xmlEscape = value => clean(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+            const cell = value => '<Cell><Data ss:Type="String">' + xmlEscape(value) + '</Data></Cell>';
+            const worksheet = (name, headers, rows) => {
+                const allRows = [headers, ...rows];
+                return '<Worksheet ss:Name="' + xmlEscape(name) + '"><Table>' +
+                    allRows.map(row => '<Row>' + row.map(cell).join('') + '</Row>').join('') +
+                    '</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet>';
+            };
+
+            const submissionHeaders = [
+                'Ref ID','Candidate Name','Email','Phone','Emergency Contact','Date of Birth','Address',
+                'Job Title','Specialty / Category','Submitted Date & Time',
+                'Reference 1 Name','Reference 1 Facility','Reference 1 Title','Reference 1 Phone','Reference 1 From','Reference 1 To',
+                'Reference 2 Name','Reference 2 Facility','Reference 2 Title','Reference 2 Phone','Reference 2 From','Reference 2 To',
+                'Attestation Signed By','Attestation Date'
+            ];
+            const submissionRows = currentSubmissions.map((sub, index) => {
                 const candidate = sub.candidate || {};
                 const job = sub.job || {};
                 const refs = Array.isArray(sub.references) ? sub.references : [];
                 const attestation = sub.attestation || {};
-                return {
-                    'Ref ID': clean(sub.id || sub.refId || index + 1),
-                    'Candidate Name': clean(candidate.fullName || sub.candidateName),
-                    'Email': clean(candidate.email),
-                    'Phone': clean(candidate.phone),
-                    'Emergency Contact': clean(candidate.emergencyContactNumber),
-                    'Date of Birth': clean(candidate.dateOfBirth),
-                    'Address': clean(candidate.address),
-                    'Job Title': clean(job.title || sub.jobTitle || sub.job_title),
-                    'Specialty / Category': clean(job.badge || job.category || sub.specialty),
-                    'Submitted Date & Time': dateText(sub.submittedAt || sub.submitted_at),
-                    'Reference 1 Name': clean(refs[0]?.name),
-                    'Reference 1 Facility': clean(refs[0]?.facility),
-                    'Reference 1 Title': clean(refs[0]?.title),
-                    'Reference 1 Phone': clean(refs[0]?.phone),
-                    'Reference 1 From': clean(refs[0]?.fromDate),
-                    'Reference 1 To': clean(refs[0]?.toDate),
-                    'Reference 2 Name': clean(refs[1]?.name),
-                    'Reference 2 Facility': clean(refs[1]?.facility),
-                    'Reference 2 Title': clean(refs[1]?.title),
-                    'Reference 2 Phone': clean(refs[1]?.phone),
-                    'Reference 2 From': clean(refs[1]?.fromDate),
-                    'Reference 2 To': clean(refs[1]?.toDate),
-                    'Attestation Signed By': clean(attestation.signedBy),
-                    'Attestation Date': clean(attestation.date)
-                };
+                return [
+                    sub.id || sub.refId || index + 1, candidate.fullName || sub.candidateName, candidate.email,
+                    candidate.phone, candidate.emergencyContactNumber, candidate.dateOfBirth, candidate.address,
+                    job.title || sub.jobTitle || sub.job_title, job.badge || job.category || sub.specialty,
+                    dateText(sub.submittedAt || sub.submitted_at),
+                    refs[0]?.name, refs[0]?.facility, refs[0]?.title, refs[0]?.phone, refs[0]?.fromDate, refs[0]?.toDate,
+                    refs[1]?.name, refs[1]?.facility, refs[1]?.title, refs[1]?.phone, refs[1]?.fromDate, refs[1]?.toDate,
+                    attestation.signedBy, attestation.date
+                ].map(clean);
             });
 
-            const ratings = [];
+            const ratingHeaders = ['Ref ID','Candidate Name','Job Title','Section','Skill / Competency','Rating','Rating Description'];
+            const ratingRows = [];
             currentSubmissions.forEach((sub, index) => {
                 const candidate = sub.candidate || {};
                 const job = sub.job || {};
                 (Array.isArray(sub.ratings) ? sub.ratings : []).forEach(item => {
-                    ratings.push({
-                        'Ref ID': clean(sub.id || sub.refId || index + 1),
-                        'Candidate Name': clean(candidate.fullName || sub.candidateName),
-                        'Job Title': clean(job.title || sub.jobTitle || sub.job_title),
-                        'Section': clean(item.section),
-                        'Skill / Competency': clean(item.skill),
-                        'Rating': clean(item.score),
-                        'Rating Description': clean(item.scoreLabel)
-                    });
+                    ratingRows.push([
+                        clean(sub.id || sub.refId || index + 1),
+                        clean(candidate.fullName || sub.candidateName),
+                        clean(job.title || sub.jobTitle || sub.job_title),
+                        clean(item.section), clean(item.skill), clean(item.score), clean(item.scoreLabel)
+                    ]);
                 });
             });
 
-            const workbook = XLSX.utils.book_new();
-            const submissionSheet = XLSX.utils.json_to_sheet(submissions);
-            submissionSheet['!cols'] = [
-                {wch:12},{wch:25},{wch:30},{wch:17},{wch:19},{wch:15},{wch:38},{wch:22},{wch:22},{wch:23},
-                {wch:22},{wch:25},{wch:20},{wch:17},{wch:15},{wch:15},{wch:22},{wch:25},{wch:20},{wch:17},
-                {wch:15},{wch:15},{wch:24},{wch:16}
-            ];
-            submissionSheet['!autofilter'] = { ref: XLSX.utils.encode_range(XLSX.utils.decode_range(submissionSheet['!ref'])) };
-            submissionSheet['!freeze'] = { xSplit: 1, ySplit: 1 };
-            XLSX.utils.book_append_sheet(workbook, submissionSheet, 'Submissions');
+            const workbook = '<?xml version="1.0"?>' +
+                '<?mso-application progid="Excel.Sheet"?>' +
+                '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
+                'xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+                'xmlns:x="urn:schemas-microsoft-com:office:excel" ' +
+                'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" ' +
+                'xmlns:html="http://www.w3.org/TR/REC-html40">' +
+                '<Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="10"/></Style>' +
+                '<Style ss:ID="Header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#174A5B" ss:Pattern="Solid"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style></Styles>' +
+                worksheet('Submissions', submissionHeaders, submissionRows).replace(/<Row>/g, '<Row ss:StyleID="Default">').replace(submissionHeaders.map(cell).join(''), submissionHeaders.map(v => '<Cell ss:StyleID="Header"><Data ss:Type="String">' + xmlEscape(v) + '</Data></Cell>').join('')) +
+                worksheet('Skill Ratings', ratingHeaders, ratingRows).replace(/<Row>/g, '<Row ss:StyleID="Default">').replace(ratingHeaders.map(cell).join(''), ratingHeaders.map(v => '<Cell ss:StyleID="Header"><Data ss:Type="String">' + xmlEscape(v) + '</Data></Cell>').join('')) +
+                '</Workbook>';
 
-            const ratingSheet = XLSX.utils.json_to_sheet(ratings.length ? ratings : [{
-                'Ref ID':'','Candidate Name':'','Job Title':'','Section':'','Skill / Competency':'','Rating':'','Rating Description':''
-            }]);
-            ratingSheet['!cols'] = [{wch:12},{wch:25},{wch:22},{wch:24},{wch:55},{wch:10},{wch:28}];
-            ratingSheet['!autofilter'] = { ref: XLSX.utils.encode_range(XLSX.utils.decode_range(ratingSheet['!ref'])) };
-            ratingSheet['!freeze'] = { xSplit: 1, ySplit: 1 };
-            XLSX.utils.book_append_sheet(workbook, ratingSheet, 'Skill Ratings');
-
-            XLSX.writeFile(workbook, 'NovaCares_Submissions_' + new Date().toISOString().slice(0,10) + '.xlsx');
-            logClientActivity('Submissions data exported', 'Excel workbook export: ' + currentSubmissions.length + ' submission(s), ' + ratings.length + ' skill rating(s)');
+            const blob = new Blob(['\uFEFF', workbook], { type: 'application/vnd.ms-excel;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'NovaCares_Submissions_' + new Date().toISOString().slice(0, 10) + '.xls';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            logClientActivity('Submissions data exported', 'Excel workbook export (.xls): ' + currentSubmissions.length + ' submission(s), ' + ratingRows.length + ' skill rating(s)');
+            showToast('Excel file exported successfully.', 'success');
         }
-
 
 
         // PWA install support for Chromium browsers and iOS/Safari guidance.
